@@ -16,7 +16,7 @@ trang của khách tự chuyển sang "Đã nhận tiền".
 | Biến                    | Ví dụ            | Ghi chú                                                                                                                        |
 | ----------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `VIETQR_BANK`           | `MB`             | Mã ngân hàng: `VCB`, `VIETINBANK`, `BIDV`, `MB`, `ACB`, `VPB`, `TPB`, `STB`, `MSB`, `OCB`, `KLB`, `SHINHAN` (hoặc mã BIN 6 số) |
-| `VIETQR_ACCOUNT_NO`     | `0123456789`     | Số tài khoản nhận tiền (đã liên kết với SePay)                                                                                 |
+| `VIETQR_ACCOUNT_NO`     | `0123456789`     | Số tài khoản nhận tiền đã liên kết SePay. BIDV: dùng số tài khoản ảo (VA) SePay cấp, có thể có chữ cái                         |
 | `VIETQR_ACCOUNT_NAME`   | `NGUYEN VAN A`   | Tên chủ tài khoản, không dấu                                                                                                   |
 | `SEPAY_WEBHOOK_API_KEY` | chuỗi ngẫu nhiên | Khóa xác thực webhook, phải giống ô API Key khi tạo webhook trên SePay                                                         |
 

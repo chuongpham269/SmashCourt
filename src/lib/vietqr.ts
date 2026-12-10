@@ -27,9 +27,11 @@ export function bankAccountFromEnv(
   env: Record<string, string | undefined> = process.env
 ): BankAccount | null {
   const bank = env.VIETQR_BANK?.trim().toUpperCase()
-  const accountNo = env.VIETQR_ACCOUNT_NO?.trim()
+  // Số tài khoản thường chỉ có chữ số, nhưng tài khoản ảo (VA) SePay cấp cho BIDV có cả chữ cái,
+  // ví dụ "96247AB123". Chuẩn VietQR cho tối đa 19 ký tự.
+  const accountNo = env.VIETQR_ACCOUNT_NO?.trim().toUpperCase()
   const accountName = env.VIETQR_ACCOUNT_NAME?.trim().toUpperCase()
-  if (!bank || !accountNo || !accountName || !/^\d{6,19}$/.test(accountNo)) return null
+  if (!bank || !accountNo || !accountName || !/^[A-Z0-9]{6,19}$/.test(accountNo)) return null
   const known = (VIETQR_BANKS as Record<string, { bin: string; name: string }>)[bank]
   if (known) return { bin: known.bin, bankName: known.name, accountNo, accountName }
   if (/^\d{6}$/.test(bank)) {

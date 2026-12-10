@@ -80,6 +80,15 @@ describe("bankAccountFromEnv", () => {
     expect(bankAccountFromEnv({ ...env, VIETQR_BANK: "970436" })?.bankName).toBe("Vietcombank")
   })
 
+  it("nhận tài khoản ảo (VA) có chữ cái", () => {
+    expect(
+      bankAccountFromEnv({ ...env, VIETQR_BANK: "BIDV", VIETQR_ACCOUNT_NO: "96247ab123" })
+    ).toMatchObject({
+      bin: "970418",
+      accountNo: "96247AB123",
+    })
+  })
+
   it("thiếu hoặc sai thông tin thì tắt chuyển khoản", () => {
     expect(bankAccountFromEnv({})).toBeNull()
     expect(bankAccountFromEnv({ ...env, VIETQR_BANK: "XYZ" })).toBeNull()
