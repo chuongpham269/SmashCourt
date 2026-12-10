@@ -38,17 +38,18 @@ Hướng dẫn đưa SmashCourt lên Vercel (gói Hobby miễn phí), dùng data
 
 ## Biến môi trường cần khai báo
 
-| Biến                                                                   | Giá trị                                                                                            |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                                                         | Giống `.env.local` (transaction pooler, cổng **6543**, có `?pgbouncer=true`)                       |
-| `DIRECT_URL`                                                           | Giống `.env.local` (session pooler, cổng 5432)                                                     |
-| `AUTH_SECRET`                                                          | Giống `.env.local`, hoặc tạo mới bằng `npx auth secret` (tạo mới thì mọi người phải đăng nhập lại) |
-| `APP_URL`                                                              | Domain Vercel của bạn, ví dụ `https://smashcourt.vercel.app` (không có `/` ở cuối)                 |
-| `BREVO_API_KEY` hoặc `RESEND_API_KEY`                                  | Khóa gửi mail (xem mục Email)                                                                      |
-| `EMAIL_FROM`                                                           | Người gửi; bắt buộc khi dùng Brevo (email đã xác minh)                                             |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`            | Lịch thời gian thực, xem [REALTIME.md](REALTIME.md)                                                |
-| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL` | Thanh toán, xem [VNPAY.md](VNPAY.md)                                                               |
-| `CRON_SECRET`                                                          | Chuỗi ngẫu nhiên cho lịch nhả đơn quá hạn, xem mục pg_cron bên dưới                                |
+| Biến                                                                   | Giá trị                                                                                                                                   |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                         | Giống `.env.local` (transaction pooler, cổng **6543**, có `?pgbouncer=true`)                                                              |
+| `DIRECT_URL`                                                           | Giống `.env.local` (session pooler, cổng 5432)                                                                                            |
+| `AUTH_SECRET`                                                          | Giống `.env.local`, hoặc tạo mới bằng `npx auth secret` (tạo mới thì mọi người phải đăng nhập lại)                                        |
+| `APP_URL`                                                              | Domain Vercel của bạn, ví dụ `https://smashcourt.vercel.app` (không có `/` ở cuối)                                                        |
+| `BREVO_API_KEY` hoặc `RESEND_API_KEY`                                  | Khóa gửi mail (xem mục Email)                                                                                                             |
+| `EMAIL_FROM`                                                           | Người gửi; bắt buộc khi dùng Brevo (email đã xác minh)                                                                                    |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`            | Lịch thời gian thực, xem [REALTIME.md](REALTIME.md)                                                                                       |
+| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL` | Thanh toán, xem [VNPAY.md](VNPAY.md)                                                                                                      |
+| `CRON_SECRET`                                                          | Chuỗi ngẫu nhiên cho lịch nhả đơn quá hạn, xem mục pg_cron bên dưới                                                                       |
+| `SUPABASE_SERVICE_ROLE_KEY`                                            | Chỉ để admin tải ảnh sân lên Supabase Storage (bucket `court-images`, tự tạo khi tải ảnh đầu tiên). **Không** thêm tiền tố `NEXT_PUBLIC_` |
 
 Để mặc định cả 3 môi trường (Production, Preview, Development) cho mỗi biến. Thiếu `DATABASE_URL` thì build
 sẽ dừng với lỗi `Thiếu biến môi trường DATABASE_URL`.
@@ -92,6 +93,15 @@ Khi **chưa xác minh domain**, Resend chỉ gửi được tới **chính email
 `EMAIL_FROM`, ví dụ `SmashCourt <no-reply@ten-mien-cua-ban.com>`.
 
 Tài khoản seed (admin và `khach1..3@example.com`) đã được xác nhận sẵn nên đăng nhập được ngay, không cần mail.
+
+## Ảnh sân (Supabase Storage)
+
+Trang **Quản trị → Sân** cho tải ảnh lên Supabase Storage. Cần `NEXT_PUBLIC_SUPABASE_URL` và
+`SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → `service_role`/secret).
+Khóa này chỉ dùng ở server để tạo bucket công khai `court-images` (đổi tên bằng
+`SUPABASE_STORAGE_BUCKET` nếu muốn) và tạo link tải lên có chữ ký; trình duyệt tải ảnh thẳng lên
+Supabase nên không bị giới hạn dung lượng request của Vercel. Mỗi ảnh tối đa 5 MB (JPG, PNG, WebP),
+mỗi sân tối đa 8 ảnh.
 
 ## Kiểm tra sau khi deploy
 

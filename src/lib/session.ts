@@ -65,3 +65,12 @@ export async function requireAdmin(callbackPath = "/admin"): Promise<CurrentUser
   if (user.role !== "ADMIN") notFound()
   return user
 }
+
+/**
+ * Dùng trong server action của admin: trả về admin hiện tại, hoặc null nếu chưa đăng nhập hay
+ * không phải admin (action tự trả lỗi, không redirect).
+ */
+export async function requireAdminAction(): Promise<CurrentUser | null> {
+  const user = await getCurrentUser()
+  return user?.role === "ADMIN" ? user : null
+}
