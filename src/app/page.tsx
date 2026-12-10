@@ -5,8 +5,9 @@ import { SportIcon } from "@/components/sport-icon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatVnd } from "@/lib/format"
+import { getSportSummaries } from "@/lib/courts"
 import { siteConfig } from "@/lib/site"
-import { sports } from "@/lib/sports"
+import { sportByCode } from "@/lib/sports"
 import { cn } from "@/lib/utils"
 
 export default function HomePage() {
@@ -60,15 +61,24 @@ function Hero() {
               <Link href="/san">Xem các sân</Link>
             </Button>
           </div>
-          <dl className="grid max-w-md grid-cols-3 gap-4 pt-4">
-            <HeroStat value="30" label="Sân thi đấu" />
-            <HeroStat value="3" label="Môn thể thao" />
-            <HeroStat value="15h" label="Mở cửa mỗi ngày" />
-          </dl>
+          <HeroStats />
         </div>
         <AvailabilityPreview />
       </div>
     </section>
+  )
+}
+
+async function HeroStats() {
+  const summaries = await getSportSummaries()
+  const totalCourts = summaries.reduce((sum, s) => sum + s.courtCount, 0)
+  const sportCount = summaries.filter((s) => s.courtCount > 0).length
+  return (
+    <dl className="grid max-w-md grid-cols-3 gap-4 pt-4">
+      <HeroStat value={String(totalCourts)} label="Sân thi đấu" />
+      <HeroStat value={String(sportCount)} label="Môn thể thao" />
+      <HeroStat value="15h" label="Mở cửa mỗi ngày" />
+    </dl>
   )
 }
 
@@ -162,46 +172,55 @@ function SectionHeading({
   )
 }
 
-function SportsSection() {
+async function SportsSection() {
+  const summaries = await getSportSummaries()
+  const totalCourts = summaries.reduce((sum, s) => sum + s.courtCount, 0)
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 md:py-24">
       <SectionHeading
         eyebrow="Chọn môn của bạn"
-        title="3 môn, 30 sân"
-        description="Mỗi môn có 10 sân, giá thay đổi theo khung giờ và ngày trong tuần."
+        title={`${summaries.length} môn, ${totalCourts} sân`}
+        description="Giá thay đổi theo khung giờ và ngày trong tuần. Bấm vào môn để xem từng sân."
       />
       <div className="grid gap-5 md:grid-cols-3">
-        {sports.map((sport) => (
-          <Link
-            key={sport.slug}
-            href={`/san?mon=${sport.slug}`}
-            className="group relative flex flex-col overflow-hidden rounded-3xl border bg-card p-6 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
-          >
-            <div
-              className={cn(
-                "mb-6 grid size-14 place-items-center rounded-2xl",
-                sport.softBgClass,
-                sport.colorClass
-              )}
+        {summaries.map(({ code, courtCount, priceFrom }) => {
+          const sport = sportByCode(code)
+          return (
+            <Link
+              key={sport.slug}
+              href={`/san?mon=${sport.slug}`}
+              className="group relative flex flex-col overflow-hidden rounded-3xl border bg-card p-6 transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-xl"
             >
-              <SportIcon sport={sport.slug} className="size-8" />
-            </div>
-            <h3 className="text-3xl font-bold uppercase italic">{sport.name}</h3>
-            <p className="mt-2 flex-1 text-sm text-muted-foreground">{sport.description}</p>
-            <div className="mt-6 flex items-end justify-between border-t pt-4">
-              <div>
-                <p className="text-xs text-muted-foreground">{sport.courtCount} sân · từ</p>
-                <p className="font-heading text-2xl font-bold">
-                  {formatVnd(sport.priceFrom)}
-                  <span className="text-sm font-medium text-muted-foreground">/giờ</span>
-                </p>
+              <div
+                className={cn(
+                  "mb-6 grid size-14 place-items-center rounded-2xl",
+                  sport.softBgClass,
+                  sport.colorClass
+                )}
+              >
+                <SportIcon sport={sport.slug} className="size-8" />
               </div>
-              <span className="grid size-10 place-items-center rounded-full bg-muted transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                <ArrowRight className="size-5" />
-              </span>
-            </div>
-          </Link>
-        ))}
+              <h3 className="text-3xl font-bold uppercase italic">{sport.name}</h3>
+              <p className="mt-2 flex-1 text-sm text-muted-foreground">{sport.description}</p>
+              <div className="mt-6 flex items-end justify-between border-t pt-4">
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {courtCount} sân{priceFrom !== null && " · từ"}
+                  </p>
+                  {priceFrom !== null && (
+                    <p className="font-heading text-2xl font-bold">
+                      {formatVnd(priceFrom)}
+                      <span className="text-sm font-medium text-muted-foreground">/giờ</span>
+                    </p>
+                  )}
+                </div>
+                <span className="grid size-10 place-items-center rounded-full bg-muted transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <ArrowRight className="size-5" />
+                </span>
+              </div>
+            </Link>
+          )
+        })}
       </div>
     </section>
   )
