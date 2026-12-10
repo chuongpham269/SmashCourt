@@ -1,0 +1,335 @@
+// Schema database của SmashCourt. Đặc tả: docs/SPEC.md mục 5 và 6.
+//
+// Quy ước:
+// - Bảng và cột trong PostgreSQL dùng snake_case (@@map/@map) để viết SQL thô cho dễ.
+// - Thời điểm lưu kiểu timestamptz (UTC). Quy tắc giờ mở cửa, 24 giờ, 7 ngày... tính theo giờ Việt Nam (+07:00).
+// - Tiền lưu số nguyên VND.
+// - Một số ràng buộc Prisma không biểu diễn được (EXCLUDE chống trùng lịch, CHECK) được viết tay
+//   trong prisma/migrations/*_init/migration.sql. Đừng xóa chúng khi tạo migration mới.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enum
+// ---------------------------------------------------------------------------
+
+enum Role {
+  CUSTOMER
+  ADMIN
+
+  @@map("role")
+}
+
+enum Sport {
+  BADMINTON
+  TENNIS
+  PICKLEBALL
+
+  @@map("sport")
+}
+
+enum DayType {
+  WEEKDAY
+  WEEKEND
+  HOLIDAY
+
+  @@map("day_type")
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT // Vừa tạo, đang giữ sân 15 phút chờ thanh toán
+  CONFIRMED // Đã thanh toán (hoặc admin tạo, trả tiền mặt)
+  EXPIRED // Quá 15 phút chưa thanh toán
+  PAYMENT_FAILED // Thanh toán thất bại
+  CANCELLED_REFUND_PENDING // Khách hủy hợp lệ, chờ admin hoàn tiền
+  REFUNDED // Admin đã hoàn tiền
+  CANCELLED_BY_ADMIN // Admin hủy
+
+  @@map("booking_status")
+}
+
+enum BookingSource {
+  ONLINE // Khách tự đặt trên web
+  ADMIN // Admin tạo hộ khách
+
+  @@map("booking_source")
+}
+
+enum PaymentProvider {
+  VNPAY
+  CASH
+
+  @@map("payment_provider")
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+
+  @@map("payment_status")
+}
+
+enum AuthTokenType {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+
+  @@map("auth_token_type")
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMED
+  BOOKING_EXPIRED
+  PAYMENT_FAILED
+  BOOKING_CANCELLED
+  BOOKING_REFUNDED
+  BOOKING_CHANGED
+  ADMIN_NEW_BOOKING
+  ADMIN_REFUND_REQUEST
+
+  @@map("notification_type")
+}
+
+// ---------------------------------------------------------------------------
+// Người dùng và xác thực
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  name          String
+  /// Luôn lưu chữ thường (chuẩn hóa ở tầng ứng dụng).
+  email         String    @unique
+  emailVerified DateTime? @map("email_verified") @db.Timestamptz
+  phone         String?
+  passwordHash  String    @map("password_hash")
+  image         String?
+  role          Role      @default(CUSTOMER)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  authTokens      AuthToken[]
+  bookings        Booking[]      @relation("BookingCustomer")
+  createdBookings Booking[]      @relation("BookingCreator")
+  courtBlocks     CourtBlock[]
+  reviews         Review[]
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+/// Token xác nhận email / đặt lại mật khẩu. Chỉ lưu bản băm SHA-256, không lưu token gốc.
+model AuthToken {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  userId    String        @map("user_id") @db.Uuid
+  type      AuthTokenType
+  tokenHash String        @unique @map("token_hash")
+  expiresAt DateTime      @map("expires_at") @db.Timestamptz
+  usedAt    DateTime?     @map("used_at") @db.Timestamptz
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Sân, giá, ngày lễ, khóa sân
+// ---------------------------------------------------------------------------
+
+model Court {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String
+  sport       Sport
+  description String   @default("")
+  /// Loại mặt sân, ví dụ "Thảm PU", "Sân cứng acrylic".
+  surface     String
+  indoor      Boolean  @default(true)
+  images      String[] @default([])
+  amenities   String[] @default([])
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  priceRules PriceRule[]
+  blocks     CourtBlock[]
+  bookings   Booking[]
+  reviews    Review[]
+
+  @@unique([sport, name])
+  @@index([sport, isActive, sortOrder])
+  @@map("courts")
+}
+
+/// Giá theo giờ cho một khung giờ. courtId = null: áp dụng cho cả môn; có courtId: giá riêng của sân (ưu tiên hơn).
+model PriceRule {
+  id           String  @id @default(uuid(7)) @db.Uuid
+  sport        Sport
+  courtId      String? @map("court_id") @db.Uuid
+  dayType      DayType @map("day_type")
+  /// Phút trong ngày theo giờ Việt Nam, ví dụ 07:00 = 420. Khoảng [startMinute, endMinute).
+  startMinute  Int     @map("start_minute")
+  endMinute    Int     @map("end_minute")
+  pricePerHour Int     @map("price_per_hour")
+
+  court Court? @relation(fields: [courtId], references: [id], onDelete: Cascade)
+
+  @@index([sport, dayType])
+  @@index([courtId])
+  @@map("price_rules")
+}
+
+model Holiday {
+  id   String   @id @default(uuid(7)) @db.Uuid
+  date DateTime @unique @db.Date
+  name String
+
+  @@map("holidays")
+}
+
+/// Khoảng thời gian sân bị khóa (bảo trì...). Không ai đặt được trong khoảng này.
+model CourtBlock {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  courtId     String   @map("court_id") @db.Uuid
+  startAt     DateTime @map("start_at") @db.Timestamptz
+  endAt       DateTime @map("end_at") @db.Timestamptz
+  reason      String   @default("")
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  court     Court @relation(fields: [courtId], references: [id], onDelete: Cascade)
+  createdBy User  @relation(fields: [createdById], references: [id])
+
+  @@index([courtId, startAt])
+  @@map("court_blocks")
+}
+
+// ---------------------------------------------------------------------------
+// Đặt sân và thanh toán
+// ---------------------------------------------------------------------------
+
+model Booking {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  /// Mã ngắn hiển thị cho khách, ví dụ "SC7KQ2M9".
+  code        String        @unique
+  /// Null khi admin tạo hộ khách vãng lai (khi đó dùng guestName/guestPhone).
+  userId      String?       @map("user_id") @db.Uuid
+  courtId     String        @map("court_id") @db.Uuid
+  startAt     DateTime      @map("start_at") @db.Timestamptz
+  endAt       DateTime      @map("end_at") @db.Timestamptz
+  status      BookingStatus @default(PENDING_PAYMENT)
+  totalPrice  Int           @map("total_price")
+  /// Hạn thanh toán, chỉ có với đơn PENDING_PAYMENT.
+  expiresAt   DateTime?     @map("expires_at") @db.Timestamptz
+  source      BookingSource @default(ONLINE)
+  createdById String        @map("created_by_id") @db.Uuid
+  guestName   String?       @map("guest_name")
+  guestPhone  String?       @map("guest_phone")
+  note        String?
+  cancelledAt DateTime?     @map("cancelled_at") @db.Timestamptz
+  refundedAt  DateTime?     @map("refunded_at") @db.Timestamptz
+  refundNote  String?       @map("refund_note")
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  user      User?     @relation("BookingCustomer", fields: [userId], references: [id])
+  court     Court     @relation(fields: [courtId], references: [id])
+  createdBy User      @relation("BookingCreator", fields: [createdById], references: [id])
+  payments  Payment[]
+  review    Review?
+
+  @@index([courtId, startAt])
+  @@index([userId, status])
+  @@index([status, expiresAt])
+  @@index([startAt])
+  @@map("bookings")
+}
+
+model Payment {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  bookingId     String          @map("booking_id") @db.Uuid
+  provider      PaymentProvider
+  amount        Int
+  status        PaymentStatus   @default(PENDING)
+  /// Mã giao dịch gửi sang VNPay (vnp_TxnRef). Null với tiền mặt.
+  txnRef        String?         @unique @map("txn_ref")
+  /// Mã giao dịch phía VNPay (vnp_TransactionNo).
+  providerTxnNo String?         @map("provider_txn_no")
+  rawData       Json?           @map("raw_data")
+  paidAt        DateTime?       @map("paid_at") @db.Timestamptz
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+  @@map("payments")
+}
+
+// ---------------------------------------------------------------------------
+// Đánh giá, thông báo, nhật ký
+// ---------------------------------------------------------------------------
+
+model Review {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  bookingId String   @unique @map("booking_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  courtId   String   @map("court_id") @db.Uuid
+  /// 1 đến 5 sao (có CHECK trong migration).
+  rating    Int      @db.SmallInt
+  comment   String   @default("")
+  isHidden  Boolean  @default(false) @map("is_hidden")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+  court   Court   @relation(fields: [courtId], references: [id])
+
+  @@index([courtId, isHidden, createdAt])
+  @@map("reviews")
+}
+
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime?        @map("read_at") @db.Timestamptz
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// Null khi do hệ thống thực hiện (ví dụ đơn hết hạn, IPN VNPay).
+  actorId    String?  @map("actor_id") @db.Uuid
+  /// Ví dụ "booking.create", "booking.cancel", "court.update".
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
+}

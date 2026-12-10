@@ -84,26 +84,29 @@
 
 ## 4. Công nghệ đã chốt
 
-| Hạng mục            | Lựa chọn                                                                                       | Lý do                                                               |
-| ------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Framework           | **Next.js (App Router) + TypeScript**, fullstack một khối                                      | Deploy Vercel thẳng, một repo, một ngôn ngữ                         |
-| UI                  | **Tailwind CSS + shadcn/ui**, **next-themes** (dark mode), **lucide-react**                    | Hiện đại, nhanh, dark mode sẵn                                      |
-| Form và validate    | **react-hook-form + zod** (dùng chung schema zod cho client và server)                         |                                                                     |
-| Database            | **PostgreSQL trên Supabase**                                                                   | Có `EXCLUDE` constraint chống trùng lịch, có Realtime, có `pg_cron` |
-| ORM                 | **Prisma** (constraint đặc biệt viết bằng SQL migration)                                       |                                                                     |
-| Auth                | **Auth.js (NextAuth v5)**: chỉ Credentials (email + mật khẩu), session JWT, `role` trong token |                                                                     |
-| Thanh toán          | **VNPay sandbox**                                                                              | Tài liệu tiếng Việt, sandbox miễn phí                               |
-| Realtime            | **Supabase Realtime (Broadcast)**                                                              | Vercel serverless không giữ được WebSocket server                   |
-| Hết hạn đơn 15 phút | **`pg_cron` trên Supabase** chạy mỗi phút + dọn đơn hết hạn ngay trong transaction đặt sân     | Vercel Cron gói miễn phí chỉ chạy 1 lần/ngày                        |
-| Email               | **Resend** (+ React Email cho template)                                                        |                                                                     |
-| Xuất file           | **exceljs** (Excel), **@react-pdf/renderer** (PDF)                                             |                                                                     |
-| Biểu đồ             | **Recharts**                                                                                   |                                                                     |
-| Kéo thả timeline    | **@dnd-kit** (tự dựng lưới, không dùng FullCalendar resource timeline vì là bản trả phí)       |                                                                     |
-| Ngày giờ            | **date-fns + date-fns-tz**, múi giờ `Asia/Ho_Chi_Minh`                                         |                                                                     |
-| Test                | **Vitest** (unit, tích hợp với DB test), **Playwright** (E2E luồng chính)                      |                                                                     |
-| Deploy              | **Vercel** + Supabase                                                                          |                                                                     |
+| Hạng mục            | Lựa chọn                                                                                           | Lý do                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Framework           | **Next.js (App Router) + TypeScript**, fullstack một khối                                          | Deploy Vercel thẳng, một repo, một ngôn ngữ                         |
+| UI                  | **Tailwind CSS + shadcn/ui**, **next-themes** (dark mode), **lucide-react**                        | Hiện đại, nhanh, dark mode sẵn                                      |
+| Form và validate    | **react-hook-form + zod** (dùng chung schema zod cho client và server)                             |                                                                     |
+| Database            | **PostgreSQL trên Supabase**                                                                       | Có `EXCLUDE` constraint chống trùng lịch, có Realtime, có `pg_cron` |
+| ORM                 | **Prisma** (constraint đặc biệt viết bằng SQL migration)                                           |                                                                     |
+| Auth                | **Auth.js (NextAuth v5)**: chỉ Credentials (email + mật khẩu), session JWT, `role` trong token     |                                                                     |
+| Thanh toán          | **VNPay sandbox**                                                                                  | Tài liệu tiếng Việt, sandbox miễn phí                               |
+| Realtime            | **Supabase Realtime (Broadcast)**                                                                  | Vercel serverless không giữ được WebSocket server                   |
+| Hết hạn đơn 15 phút | **`pg_cron` trên Supabase** chạy mỗi phút + dọn đơn hết hạn ngay trong transaction đặt sân         | Vercel Cron gói miễn phí chỉ chạy 1 lần/ngày                        |
+| Email               | **Resend** (+ React Email cho template)                                                            |                                                                     |
+| Xuất file           | **exceljs** (Excel), **@react-pdf/renderer** (PDF)                                                 |                                                                     |
+| Biểu đồ             | **Recharts**                                                                                       |                                                                     |
+| Kéo thả timeline    | **@dnd-kit** (tự dựng lưới, không dùng FullCalendar resource timeline vì là bản trả phí)           |                                                                     |
+| Ngày giờ            | **`src/lib/time.ts`**: độ lệch cố định UTC+7 (Việt Nam không có giờ mùa hè), date-fns để định dạng | Không phụ thuộc múi giờ máy chủ                                     |
+| Test                | **Vitest** (unit, tích hợp với DB test), **Playwright** (E2E luồng chính)                          |                                                                     |
+| Deploy              | **Vercel** + Supabase                                                                              |                                                                     |
 
-## 5. Mô hình dữ liệu (phác thảo)
+## 5. Mô hình dữ liệu
+
+> Chi tiết đầy đủ: `prisma/schema.prisma`. Trong PostgreSQL, bảng và cột dùng snake_case (ví dụ bảng `bookings`, cột `court_id`).
+> Tất cả các bảng bật Row Level Security không có policy, để khóa anon của Supabase không đọc ghi được qua REST API.
 
 - `User`: id, name, email (unique), emailVerified?, phone, passwordHash?, image, role (`CUSTOMER`|`ADMIN`), createdAt
 - `AuthToken`: id, userId, type (`VERIFY_EMAIL`|`RESET_PASSWORD`), tokenHash (unique, chỉ lưu bản băm), expiresAt, usedAt, createdAt
@@ -123,10 +126,11 @@
 1. Thời gian lưu kiểu `timestamptz` (UTC); mọi quy tắc giờ (07:00–22:00, 24 giờ, 7 ngày) tính theo `Asia/Ho_Chi_Minh`. **Server Vercel chạy UTC**, nên không bao giờ dùng `new Date().getHours()` trực tiếp.
 2. Ràng buộc trong PostgreSQL (extension `btree_gist`):
    ```sql
-   ALTER TABLE "Booking" ADD CONSTRAINT booking_no_overlap
-   EXCLUDE USING gist ("courtId" WITH =, tstzrange("startAt", "endAt", '[)') WITH &&)
-   WHERE (status IN ('PENDING_PAYMENT', 'CONFIRMED'));
+   ALTER TABLE "bookings" ADD CONSTRAINT "bookings_no_overlap"
+   EXCLUDE USING gist ("court_id" WITH =, tstzrange("start_at", "end_at", '[)') WITH &&)
+   WHERE ("status" IN ('PENDING_PAYMENT', 'CONFIRMED'));
    ```
+   Ngoài ra có các CHECK (lỗi `23514`): bước 30 phút, thời lượng 30 phút đến 2 giờ, trong giờ 07:00–22:00, đơn chờ thanh toán phải có `expires_at`. Tất cả nằm trong `prisma/migrations/*_init/migration.sql`.
 3. Tạo đơn trong **một transaction**: khóa dòng `Court` (`SELECT ... FOR UPDATE`) và dòng `User` (để đếm giới hạn 3 đơn an toàn) → chuyển các đơn `PENDING_PAYMENT` đã quá `expiresAt` của sân đó sang `EXPIRED` → kiểm tra `CourtBlock` → insert. Lỗi vi phạm constraint (mã `23P01`) trả về thông báo "Khung giờ vừa có người đặt".
 4. Kéo thả dời đơn của admin cũng đi qua đúng logic này.
 

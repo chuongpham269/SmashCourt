@@ -1,0 +1,8 @@
+# Luôn dùng LF cho file văn bản, kể cả trên Windows.
+# Quan trọng với prisma/migrations/**/migration.sql: Prisma lưu checksum của file đã áp dụng,
+# đổi LF thành CRLF sẽ khiến Prisma coi migration là đã bị sửa.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
