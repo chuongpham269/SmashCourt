@@ -1,9 +1,11 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 
 import type { ActionResult } from "@/lib/action-result"
 import { isBookingCode } from "@/lib/booking-code"
+import { cancelBooking } from "@/lib/cancel-booking"
 import { startVnpayPayment } from "@/lib/payments"
 import { getCurrentUser } from "@/lib/session"
 
@@ -31,4 +33,22 @@ export async function startPaymentAction(
   })
   if (!result.ok) return { ok: false, code: result.code, message: result.message }
   return { ok: true, data: { url: result.url } }
+}
+
+export async function cancelBookingAction(bookingCode: unknown): Promise<ActionResult> {
+  const user = await getCurrentUser()
+  if (!user) return { ok: false, message: "Phiên đăng nhập đã hết, vui lòng đăng nhập lại." }
+  if (typeof bookingCode !== "string" || !isBookingCode(bookingCode)) {
+    return { ok: false, message: "Mã đơn không hợp lệ." }
+  }
+
+  const result = await cancelBooking({ userId: user.id, bookingCode })
+  if (!result.ok) return { ok: false, code: result.code, message: result.message }
+
+  revalidatePath("/tai-khoan/don-dat")
+  revalidatePath(`/tai-khoan/don-dat/${bookingCode}`)
+  return {
+    ok: true,
+    message: "Đã hủy đơn. Sân sẽ hoàn tiền cho bạn thủ công trong thời gian sớm nhất.",
+  }
 }

@@ -6,9 +6,18 @@ import { useState, useTransition } from "react"
 
 import { startPaymentAction } from "@/app/tai-khoan/don-dat/actions"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 /** Tạo giao dịch mới rồi chuyển sang trang thanh toán của VNPay. */
-export function PayButton({ bookingCode }: { bookingCode: string }) {
+export function PayButton({
+  bookingCode,
+  label = "Thanh toán qua VNPay",
+  size = "lg",
+}: {
+  bookingCode: string
+  label?: string
+  size?: "lg" | "default"
+}) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -31,13 +40,16 @@ export function PayButton({ bookingCode }: { bookingCode: string }) {
   return (
     <div className="space-y-2">
       <Button
-        size="lg"
+        size={size}
         onClick={pay}
         disabled={isPending}
-        className="h-12 w-full bg-highlight text-base font-semibold text-highlight-foreground hover:bg-highlight/85"
+        className={cn(
+          "w-full bg-highlight font-semibold text-highlight-foreground hover:bg-highlight/85",
+          size === "lg" && "h-12 text-base"
+        )}
       >
         {isPending && <Loader2 className="animate-spin" data-icon="inline-start" />}
-        {isPending ? "Đang chuyển sang VNPay..." : "Thanh toán qua VNPay"}
+        {isPending ? "Đang chuyển sang VNPay..." : label}
       </Button>
       {error && (
         <p role="alert" className="text-center text-sm font-medium text-destructive">

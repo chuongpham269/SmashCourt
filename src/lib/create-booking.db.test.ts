@@ -138,11 +138,17 @@ describe.skipIf(!hasDb)("createBooking (cần DATABASE_URL)", { timeout: 60_000 
       await tryBook(vnDateTime(farDate, H("10:00")), vnDateTime(farDate, H("11:00")))
     ).toMatchObject({ ok: false, code: "too_far_ahead" })
 
-    const soon = new Date(Math.ceil(now.getTime() / 1_800_000) * 1_800_000) // ô 30 phút kế tiếp
-    expect(await tryBook(soon, new Date(soon.getTime() + 1_800_000))).toMatchObject({
-      ok: false,
-      code: "too_soon",
-    })
+    // Còn 30 phút nữa là tới giờ chơi (giả lập "bây giờ" là 09:30 ngày test, không phụ thuộc
+    // giờ thật lúc chạy test).
+    expect(
+      await createBooking({
+        userId,
+        courtId,
+        startAt: at("10:00"),
+        endAt: at("11:00"),
+        now: new Date(at("10:00").getTime() - 30 * 60_000),
+      })
+    ).toMatchObject({ ok: false, code: "too_soon" })
 
     expect(await db.booking.count({ where: { userId } })).toBe(0)
   })
