@@ -65,6 +65,7 @@ enum BookingSource {
 enum PaymentProvider {
   VNPAY
   CASH
+  SEPAY // Chuyển khoản ngân hàng qua mã VietQR, SePay báo về bằng webhook
 
   @@map("payment_provider")
 }
@@ -260,9 +261,10 @@ model Payment {
   provider      PaymentProvider
   amount        Int
   status        PaymentStatus   @default(PENDING)
-  /// Mã giao dịch gửi sang VNPay (vnp_TxnRef). Null với tiền mặt.
+  /// Mã giao dịch gửi sang VNPay (vnp_TxnRef); với chuyển khoản là "SEPAY-<id giao dịch SePay>"
+  /// (UNIQUE nên webhook gửi trùng không bị ghi hai lần). Null với tiền mặt.
   txnRef        String?         @unique @map("txn_ref")
-  /// Mã giao dịch phía VNPay (vnp_TransactionNo).
+  /// Mã giao dịch phía VNPay (vnp_TransactionNo) hoặc mã tham chiếu ngân hàng (chuyển khoản).
   providerTxnNo String?         @map("provider_txn_no")
   rawData       Json?           @map("raw_data")
   paidAt        DateTime?       @map("paid_at") @db.Timestamptz

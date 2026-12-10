@@ -9,7 +9,7 @@
 
 Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui, next-themes (dark mode), Vitest,
 PostgreSQL (Supabase) + Prisma 7.
-Hướng dẫn: deploy [docs/DEPLOY.md](docs/DEPLOY.md), thanh toán VNPay sandbox [docs/VNPAY.md](docs/VNPAY.md), lịch thời gian thực [docs/REALTIME.md](docs/REALTIME.md).
+Hướng dẫn: deploy [docs/DEPLOY.md](docs/DEPLOY.md), thanh toán VNPay sandbox [docs/VNPAY.md](docs/VNPAY.md), chuyển khoản VietQR + SePay [docs/SEPAY.md](docs/SEPAY.md), lịch thời gian thực [docs/REALTIME.md](docs/REALTIME.md).
 
 ## Chạy dự án
 

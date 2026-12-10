@@ -7,7 +7,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 
 import { BookingStatusBadge } from "@/components/booking/booking-status-badge"
-import { PayButton } from "@/components/booking/pay-button"
+import { PaymentOptions } from "@/components/booking/payment-options"
 import { ReviewDialog } from "@/components/booking/review-dialog"
 import { SportIcon } from "@/components/sport-icon"
 import { Button } from "@/components/ui/button"
@@ -20,6 +20,7 @@ import {
 } from "@/lib/booking-history"
 import { effectiveStatus } from "@/lib/booking-status"
 import { formatVnd } from "@/lib/format"
+import { paymentMethods } from "@/lib/payment-methods"
 import { reviewEligibility } from "@/lib/review-rules"
 import { requireUser } from "@/lib/session"
 import { sportByCode } from "@/lib/sports"
@@ -65,6 +66,7 @@ async function BookingHistory({
   const user = await requireUser(tabHref(tab, parsePage(raw.trang)))
   await io()
   const now = new Date()
+  const methods = paymentMethods()
   const { bookings, page, pageCount, counts } = await listUserBookings({
     userId: user.id,
     tab,
@@ -169,7 +171,7 @@ async function BookingHistory({
                       </Link>
                     </Button>
                   ) : status === "PENDING_PAYMENT" ? (
-                    <PayButton bookingCode={booking.code} label="Thanh toán tiếp" size="default" />
+                    <PaymentOptions bookingCode={booking.code} methods={methods} size="default" />
                   ) : (
                     <Button asChild variant="outline" size="default" className="w-full">
                       <Link href={detailHref}>

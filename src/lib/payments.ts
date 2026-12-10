@@ -104,6 +104,91 @@ export async function startVnpayPayment(input: {
   return { ok: true, url, txnRef }
 }
 
+type Tx = Prisma.TransactionClient
+
+/**
+ * Tiền của một đơn đã về (VNPay báo thành công, hoặc chuyển khoản đủ số tiền). Gọi trong
+ * transaction, sau khi đã khóa dòng đơn (SELECT ... FOR UPDATE).
+ * - Đơn đang chờ thanh toán: xác nhận đơn.
+ * - Đơn đã hết hạn/thất bại (sân đã nhả): chuyển sang chờ hoàn tiền.
+ * - Đơn đã xác nhận bằng giao dịch khác hoặc đã hủy: giữ nguyên, báo admin hoàn khoản thừa.
+ */
+export async function settlePaidBooking(
+  tx: Tx,
+  input: {
+    booking: { id: string; status: string }
+    paymentId: string
+    amount: number
+    /** Mã giao dịch ghi vào ghi chú hoàn tiền. */
+    reference: string
+    now: Date
+    events: NotifyEvent[]
+  }
+): Promise<"confirmed" | "late" | "duplicate"> {
+  const { booking, paymentId, amount, now, events } = input
+  if (booking.status === "PENDING_PAYMENT") {
+    // Còn PENDING_PAYMENT nghĩa là sân vẫn đang được giữ cho đơn này (kể cả khi vừa quá hạn
+    // vài giây mà cron chưa chạy): xác nhận đơn.
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: { status: "CONFIRMED", expiresAt: null },
+    })
+    await writeAuditLog(
+      {
+        actorId: null,
+        action: "booking.confirm",
+        entityType: "booking",
+        entityId: booking.id,
+        before: { status: "PENDING_PAYMENT" },
+        after: { status: "CONFIRMED", paymentId },
+      },
+      tx
+    )
+    events.push({ kind: "booking.confirmed", bookingId: booking.id })
+    return "confirmed"
+  }
+
+  if (booking.status === "EXPIRED" || booking.status === "PAYMENT_FAILED") {
+    // Tiền về sau khi đơn đã hết hạn và sân đã được nhả: đánh dấu để admin hoàn tiền.
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: {
+        status: "CANCELLED_REFUND_PENDING",
+        cancelledAt: now,
+        refundNote: `Tiền về sau khi đơn hết hạn giữ chỗ (giao dịch ${input.reference}). Cần hoàn tiền.`,
+      },
+    })
+    await writeAuditLog(
+      {
+        actorId: null,
+        action: "booking.paid_after_expiry",
+        entityType: "booking",
+        entityId: booking.id,
+        before: { status: booking.status },
+        after: { status: "CANCELLED_REFUND_PENDING", paymentId },
+      },
+      tx
+    )
+    events.push({ kind: "booking.cancelled", bookingId: booking.id, by: "late_payment" })
+    return "late"
+  }
+
+  // Đơn đã xác nhận bằng giao dịch khác (khách trả 2 lần) hoặc đã hủy: giữ nguyên đơn,
+  // ghi nhật ký để admin hoàn lại khoản tiền thừa.
+  await writeAuditLog(
+    {
+      actorId: null,
+      action: "payment.needs_refund",
+      entityType: "booking",
+      entityId: booking.id,
+      after: { bookingStatus: booking.status, paymentId, amount },
+    },
+    tx
+  )
+  events.push({ kind: "payment.needs_refund", bookingId: booking.id, amount })
+  return "duplicate"
+}
+
 /** Xử lý IPN của VNPay. Trả về đúng phản hồi VNPay yêu cầu; không bao giờ ném lỗi. */
 export async function handleVnpayIpn(
   params: VnpParams,
@@ -181,62 +266,14 @@ export async function handleVnpayIpn(
         return IPN_RESPONSES.success
       }
 
-      if (booking.status === "PENDING_PAYMENT") {
-        // Còn PENDING_PAYMENT nghĩa là sân vẫn đang được giữ cho đơn này (kể cả khi vừa quá hạn
-        // vài giây mà cron chưa chạy): xác nhận đơn.
-        await tx.booking.update({
-          where: { id: booking.id },
-          data: { status: "CONFIRMED", expiresAt: null },
-        })
-        await writeAuditLog(
-          {
-            actorId: null,
-            action: "booking.confirm",
-            entityType: "booking",
-            entityId: booking.id,
-            before: { status: "PENDING_PAYMENT" },
-            after: { status: "CONFIRMED", paymentId: payment.id },
-          },
-          tx
-        )
-        events.push({ kind: "booking.confirmed", bookingId: booking.id })
-      } else if (booking.status === "EXPIRED" || booking.status === "PAYMENT_FAILED") {
-        // Tiền về sau khi đơn đã hết hạn và sân đã được nhả: đánh dấu để admin hoàn tiền.
-        await tx.booking.update({
-          where: { id: booking.id },
-          data: {
-            status: "CANCELLED_REFUND_PENDING",
-            cancelledAt: now,
-            refundNote: `Tiền về sau khi đơn hết hạn giữ chỗ (giao dịch ${payment.txnRef}). Cần hoàn tiền.`,
-          },
-        })
-        await writeAuditLog(
-          {
-            actorId: null,
-            action: "booking.paid_after_expiry",
-            entityType: "booking",
-            entityId: booking.id,
-            before: { status: booking.status },
-            after: { status: "CANCELLED_REFUND_PENDING", paymentId: payment.id },
-          },
-          tx
-        )
-        events.push({ kind: "booking.cancelled", bookingId: booking.id, by: "late_payment" })
-      } else {
-        // Đơn đã xác nhận bằng giao dịch khác (khách trả 2 lần) hoặc đã hủy: giữ nguyên đơn,
-        // ghi nhật ký để admin hoàn lại khoản tiền thừa.
-        await writeAuditLog(
-          {
-            actorId: null,
-            action: "payment.needs_refund",
-            entityType: "booking",
-            entityId: booking.id,
-            after: { bookingStatus: booking.status, paymentId: payment.id, amount: payment.amount },
-          },
-          tx
-        )
-        events.push({ kind: "payment.needs_refund", bookingId: booking.id, amount: payment.amount })
-      }
+      await settlePaidBooking(tx, {
+        booking,
+        paymentId: payment.id,
+        amount: payment.amount,
+        reference: payment.txnRef ?? payment.id,
+        now,
+        events,
+      })
       return IPN_RESPONSES.success
     })
     // notify() không ném lỗi: thông báo hỏng cũng không làm VNPay gửi lại IPN.

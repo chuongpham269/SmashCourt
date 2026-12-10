@@ -10,7 +10,7 @@ import { Suspense } from "react"
 import { BookingStatusBadge } from "@/components/booking/booking-status-badge"
 import { CancelBookingButton } from "@/components/booking/cancel-booking-button"
 import { HoldCountdown } from "@/components/booking/hold-countdown"
-import { PayButton } from "@/components/booking/pay-button"
+import { PaymentOptions } from "@/components/booking/payment-options"
 import { ReviewDialog } from "@/components/booking/review-dialog"
 import { Stars } from "@/components/courts/rating"
 import { Button } from "@/components/ui/button"
@@ -18,6 +18,7 @@ import { buildTimeline, canCustomerCancel } from "@/lib/booking-history"
 import { effectiveStatus } from "@/lib/booking-status"
 import { cancelDeadline } from "@/lib/booking-validation"
 import { formatVnd } from "@/lib/format"
+import { paymentMethods } from "@/lib/payment-methods"
 import { reviewEligibility } from "@/lib/review-rules"
 import { requireUser } from "@/lib/session"
 import { sportByCode } from "@/lib/sports"
@@ -159,7 +160,7 @@ async function BookingDetail({
               Bạn có thể thử lại.
             </p>
           )}
-          <PayButton bookingCode={booking.code} label="Thanh toán tiếp" />
+          <PaymentOptions bookingCode={booking.code} methods={paymentMethods()} />
         </div>
       )}
 

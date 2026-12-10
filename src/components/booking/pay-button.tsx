@@ -13,10 +13,13 @@ export function PayButton({
   bookingCode,
   label = "Thanh toán qua VNPay",
   size = "lg",
+  variant = "highlight",
 }: {
   bookingCode: string
   label?: string
   size?: "lg" | "default"
+  /** "outline" khi đứng cạnh nút chuyển khoản. */
+  variant?: "highlight" | "outline"
 }) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
@@ -41,10 +44,12 @@ export function PayButton({
     <div className="space-y-2">
       <Button
         size={size}
+        variant={variant === "outline" ? "outline" : "default"}
         onClick={pay}
         disabled={isPending}
         className={cn(
-          "w-full bg-highlight font-semibold text-highlight-foreground hover:bg-highlight/85",
+          "w-full font-semibold",
+          variant === "highlight" && "bg-highlight text-highlight-foreground hover:bg-highlight/85",
           size === "lg" && "h-12 text-base"
         )}
       >
