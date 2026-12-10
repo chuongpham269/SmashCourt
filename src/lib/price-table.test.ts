@@ -26,6 +26,35 @@ describe("buildPriceTable", () => {
     expect(table.HOLIDAY).toEqual([{ startMinute: 420, endMinute: 1320, pricePerHour: 360_000 }])
   })
 
+  it("giá riêng chỉ cho một phần ngày: phần còn lại vẫn dùng giá chung", () => {
+    const partial = [
+      ...rules,
+      rule({
+        dayType: "WEEKEND",
+        courtId: "san-3",
+        startMinute: 1020,
+        endMinute: 1320,
+        pricePerHour: 300_000,
+      }),
+    ]
+    expect(buildPriceTable(partial, { id: "san-3", sport: "TENNIS" }).WEEKEND).toEqual([
+      { startMinute: 420, endMinute: 1020, pricePerHour: 250_000 },
+      { startMinute: 1020, endMinute: 1320, pricePerHour: 300_000 },
+    ])
+  })
+
+  it("các khung liền nhau cùng giá được gộp, giờ không có giá bị bỏ trống", () => {
+    const gappy: PriceRuleRow[] = [
+      rule({ dayType: "WEEKDAY", startMinute: 420, endMinute: 600, pricePerHour: 100_000 }),
+      rule({ dayType: "WEEKDAY", startMinute: 600, endMinute: 720, pricePerHour: 100_000 }),
+      rule({ dayType: "WEEKDAY", startMinute: 780, endMinute: 900, pricePerHour: 150_000 }),
+    ]
+    expect(buildPriceTable(gappy, { id: "x", sport: "TENNIS" }).WEEKDAY).toEqual([
+      { startMinute: 420, endMinute: 720, pricePerHour: 100_000 },
+      { startMinute: 780, endMinute: 900, pricePerHour: 150_000 },
+    ])
+  })
+
   it("sân có giá riêng thì dùng giá riêng cho loại ngày đó, các loại ngày khác vẫn dùng giá chung", () => {
     const table = buildPriceTable(rules, { id: "center", sport: "TENNIS" })
     expect(table.WEEKDAY).toEqual([{ startMinute: 420, endMinute: 1320, pricePerHour: 260_000 }])

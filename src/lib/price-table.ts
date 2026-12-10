@@ -1,10 +1,16 @@
-// Bảng giá của một sân, dựng từ các dòng price_rules. Hàm thuần (không đọc database) để test được.
-//
-// Quy tắc chọn giá: với mỗi loại ngày, nếu sân có giá riêng (price_rules.court_id = sân này) thì
-// dùng giá riêng; nếu không thì dùng giá chung của môn (court_id = null). Bộ tính giá ở bước 6
-// dùng đúng quy tắc này.
+// Bảng giá hiển thị của một sân (trang /san/[id]). Dựng từ đúng quy tắc của bộ tính giá
+// (src/lib/pricing.ts): đi qua từng ô 30 phút trong giờ mở cửa, lấy giá của ô, rồi gộp các ô liền
+// nhau cùng giá thành một khung giờ. Nhờ vậy bảng giá luôn khớp với số tiền khách phải trả.
 
-export type DayTypeCode = "WEEKDAY" | "WEEKEND" | "HOLIDAY"
+import { CLOSE_MINUTE, OPEN_MINUTE, SLOT_MINUTES } from "@/lib/booking-rules"
+import {
+  type DayTypeCode,
+  type PriceRuleRow,
+  type PricingCourt,
+  resolveSlotRule,
+} from "@/lib/pricing"
+
+export type { DayTypeCode, PriceRuleRow }
 
 export const DAY_TYPES: DayTypeCode[] = ["WEEKDAY", "WEEKEND", "HOLIDAY"]
 
@@ -14,41 +20,36 @@ export const DAY_TYPE_LABEL: Record<DayTypeCode, string> = {
   HOLIDAY: "Ngày lễ",
 }
 
-export type PriceRuleRow = {
-  sport: string
-  courtId: string | null
-  dayType: DayTypeCode
-  startMinute: number
-  endMinute: number
-  pricePerHour: number
-}
-
 export type PriceBand = { startMinute: number; endMinute: number; pricePerHour: number }
 
 export type PriceTable = Record<DayTypeCode, PriceBand[]>
 
-/** Các dòng giá áp dụng cho một sân vào một loại ngày, sắp theo giờ bắt đầu. */
-export function rulesForCourt(
+/** Các khung giờ và giá của một sân vào một loại ngày. Giờ không có giá thì bị bỏ trống. */
+export function bandsForDay(
   rules: PriceRuleRow[],
-  court: { id: string; sport: string },
+  court: PricingCourt,
   dayType: DayTypeCode
 ): PriceBand[] {
-  const ofDay = rules.filter((r) => r.sport === court.sport && r.dayType === dayType)
-  const own = ofDay.filter((r) => r.courtId === court.id)
-  const chosen = own.length > 0 ? own : ofDay.filter((r) => r.courtId === null)
-  return chosen
-    .map(({ startMinute, endMinute, pricePerHour }) => ({ startMinute, endMinute, pricePerHour }))
-    .sort((a, b) => a.startMinute - b.startMinute)
+  const bands: PriceBand[] = []
+  for (let minute = OPEN_MINUTE; minute < CLOSE_MINUTE; minute += SLOT_MINUTES) {
+    const resolved = resolveSlotRule(rules, court, dayType, minute)
+    if (!resolved) continue
+    const { pricePerHour } = resolved.rule
+    const last = bands[bands.length - 1]
+    if (last && last.endMinute === minute && last.pricePerHour === pricePerHour) {
+      last.endMinute = minute + SLOT_MINUTES
+    } else {
+      bands.push({ startMinute: minute, endMinute: minute + SLOT_MINUTES, pricePerHour })
+    }
+  }
+  return bands
 }
 
-export function buildPriceTable(
-  rules: PriceRuleRow[],
-  court: { id: string; sport: string }
-): PriceTable {
+export function buildPriceTable(rules: PriceRuleRow[], court: PricingCourt): PriceTable {
   return {
-    WEEKDAY: rulesForCourt(rules, court, "WEEKDAY"),
-    WEEKEND: rulesForCourt(rules, court, "WEEKEND"),
-    HOLIDAY: rulesForCourt(rules, court, "HOLIDAY"),
+    WEEKDAY: bandsForDay(rules, court, "WEEKDAY"),
+    WEEKEND: bandsForDay(rules, court, "WEEKEND"),
+    HOLIDAY: bandsForDay(rules, court, "HOLIDAY"),
   }
 }
 

@@ -21,11 +21,11 @@ import {
   PrismaClient,
   Sport,
   type Court,
-  type PriceRule,
 } from "../src/generated/prisma/client"
 import { generateBookingCode } from "../src/lib/booking-code"
 import { PAYMENT_HOLD_MINUTES } from "../src/lib/booking-rules"
-import { addDaysToDateKey, dayOfWeekOfDateKey, toVnDateKey, vnDateTime } from "../src/lib/time"
+import { quoteByMinutes } from "../src/lib/pricing"
+import { addDaysToDateKey, toVnDateKey, vnDateTime } from "../src/lib/time"
 
 const CUSTOMER_PASSWORD = "Khach@12345"
 
@@ -137,37 +137,6 @@ const HOLIDAYS = [
 ]
 
 // ---------------------------------------------------------------------------
-// Tính giá (bản đơn giản cho seed). Bước 6 sẽ có module tính giá chính thức.
-// ---------------------------------------------------------------------------
-
-function dayTypeOf(dateKey: string, holidayKeys: Set<string>): DayType {
-  if (holidayKeys.has(dateKey)) return "HOLIDAY"
-  const dow = dayOfWeekOfDateKey(dateKey)
-  return dow === 0 || dow === 6 ? "WEEKEND" : "WEEKDAY"
-}
-
-function priceFor(
-  court: Court,
-  rules: PriceRule[],
-  holidayKeys: Set<string>,
-  dateKey: string,
-  startMinute: number,
-  endMinute: number
-): number {
-  const dayType = dayTypeOf(dateKey, holidayKeys)
-  let total = 0
-  for (let m = startMinute; m < endMinute; m += 30) {
-    const matches = (r: PriceRule) => r.dayType === dayType && r.startMinute <= m && m < r.endMinute
-    const rule =
-      rules.find((r) => r.courtId === court.id && matches(r)) ??
-      rules.find((r) => r.courtId === null && r.sport === court.sport && matches(r))
-    if (!rule) throw new Error(`Thiếu giá cho ${court.name} ${dateKey} phút ${m}`)
-    total += rule.pricePerHour / 2
-  }
-  return Math.round(total)
-}
-
-// ---------------------------------------------------------------------------
 // Seed
 // ---------------------------------------------------------------------------
 
@@ -273,7 +242,14 @@ async function main() {
     const { court, dateKey, status } = opts
     const startMinute = H(opts.from)
     const endMinute = H(opts.to)
-    const totalPrice = priceFor(court, rules, holidayKeys, dateKey, startMinute, endMinute)
+    const { total: totalPrice } = quoteByMinutes({
+      court,
+      dateKey,
+      startMinute,
+      endMinute,
+      rules,
+      holidayDateKeys: holidayKeys,
+    })
     const startAt = vnDateTime(dateKey, startMinute)
     const isAdminBooking = !!opts.guest
     const paid =
