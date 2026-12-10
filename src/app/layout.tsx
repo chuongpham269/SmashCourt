@@ -4,6 +4,7 @@ import { Barlow_Condensed, Be_Vietnam_Pro } from "next/font/google"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { ThemeProvider } from "@/components/theme-provider"
+import { Toaster } from "@/components/ui/sonner"
 import { siteConfig } from "@/lib/site"
 
 import "./globals.css"
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
           <main className="flex flex-1 flex-col">{children}</main>
           <SiteFooter />
+          <Toaster richColors position="top-center" />
         </ThemeProvider>
       </body>
     </html>

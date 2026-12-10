@@ -6,6 +6,7 @@ import { NavLinks } from "@/components/nav-links"
 import { SiteLogo } from "@/components/site-logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
+import { MobileAccount, UserMenu, UserMenuSkeleton } from "@/components/user-menu"
 
 export function SiteHeader() {
   return (
@@ -13,7 +14,13 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6">
         <div className="md:hidden">
           <Suspense fallback={<MobileMenuButton disabled />}>
-            <MobileNav />
+            <MobileNav
+              account={
+                <Suspense fallback={null}>
+                  <MobileAccount />
+                </Suspense>
+              }
+            />
           </Suspense>
         </div>
 
@@ -27,9 +34,9 @@ export function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <ThemeToggle />
-          <Button asChild variant="outline" size="lg" className="hidden sm:inline-flex">
-            <Link href="/dang-nhap">Đăng nhập</Link>
-          </Button>
+          <Suspense fallback={<UserMenuSkeleton />}>
+            <UserMenu />
+          </Suspense>
           <Button
             asChild
             size="lg"

@@ -16,5 +16,8 @@ export default defineConfig(({ mode }) => ({
     include: ["src/**/*.test.{ts,tsx}"],
     // Nạp .env, .env.local... để test tích hợp đọc được DATABASE_URL.
     env: loadEnv(mode, process.cwd(), ""),
+    // next-auth import "next/server" không có đuôi .js, Node ESM không tự tìm được;
+    // để Vite xử lý (inline) thì import được.
+    server: { deps: { inline: ["next-auth"] } },
   },
 }))

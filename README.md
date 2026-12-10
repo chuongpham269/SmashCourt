@@ -34,6 +34,14 @@ Mở http://localhost:3000.
 Seed tạo 30 sân, bảng giá 3 môn (và giá riêng cho Tennis Sân 1), 4 ngày lễ, khoảng 600 đơn trong 14 ngày
 qua (dữ liệu cho báo cáo) và vài đơn sắp tới ở đủ các trạng thái.
 
+## Đăng nhập và email
+
+- Chỉ đăng nhập bằng email + mật khẩu (Auth.js). Đăng ký xong phải bấm link xác nhận trong email mới đăng nhập được.
+- Chưa cấu hình `RESEND_API_KEY` thì email không được gửi đi mà **in ra terminal** đang chạy `npm run dev`
+  (tìm dòng `[email]`, mở link trong đó để xác nhận email hoặc đặt lại mật khẩu).
+- Quyền được kiểm tra ở server qua `requireUser()` / `requireAdmin()` trong `src/lib/session.ts`;
+  `src/proxy.ts` chỉ chuyển hướng sớm cho tiện.
+
 ## Lệnh thường dùng
 
 | Lệnh                     | Tác dụng                         |

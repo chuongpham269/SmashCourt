@@ -1,7 +1,6 @@
 "use client"
 
 import { Menu } from "lucide-react"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { NavLinks } from "@/components/nav-links"
@@ -34,7 +33,7 @@ export function MobileMenuButton(props: React.ComponentProps<typeof Button>) {
 }
 
 /** Menu trượt trên mobile. Cần bọc trong <Suspense> vì dùng usePathname. */
-export function MobileNav() {
+export function MobileNav({ account }: { account?: React.ReactNode }) {
   const pathname = usePathname()
 
   return (
@@ -60,13 +59,8 @@ export function MobileNav() {
             wrap={(link) => <SheetClose asChild>{link}</SheetClose>}
           />
         </div>
-        <SheetFooter>
-          <SheetClose asChild>
-            <Button asChild variant="outline" size="lg" className="h-11 text-base">
-              <Link href="/dang-nhap">Đăng nhập</Link>
-            </Button>
-          </SheetClose>
-        </SheetFooter>
+        {/* Phần tài khoản do server render (đọc session), truyền vào qua prop. */}
+        <SheetFooter>{account}</SheetFooter>
       </SheetContent>
     </Sheet>
   )
