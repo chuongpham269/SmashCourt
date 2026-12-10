@@ -83,3 +83,17 @@ Tài khoản seed (admin và `khach1..3@example.com`) đã được xác nhận 
 - Mỗi lần `git push` lên nhánh chính, Vercel tự build và deploy.
 - Nếu thay đổi `prisma/schema.prisma` hoặc thêm migration: chạy `npm run db:migrate` ở máy bạn **trước** khi push,
   để database có cột/bảng mới trước khi code mới chạy.
+
+## Tự hủy đơn quá 15 phút chưa thanh toán (pg_cron)
+
+Đơn mới được giữ sân 15 phút. Một lịch chạy mỗi phút trên Supabase chuyển các đơn quá hạn sang
+`EXPIRED`. (Khi có người đặt, ứng dụng cũng tự nhả đơn quá hạn của sân đó, nên lịch này chủ yếu
+giúp trạng thái đơn và lịch trống luôn đúng.) Làm một lần:
+
+1. Chạy `npm run db:migrate` ở máy bạn (tạo hàm `public.expire_pending_bookings()`).
+2. Supabase Dashboard → **Database → Extensions** → tìm `pg_cron` → **Enable**.
+3. Supabase Dashboard → **SQL Editor** → **New query** → dán nội dung file
+   [`docs/sql/pg-cron-expire-bookings.sql`](sql/pg-cron-expire-bookings.sql) → **Run**.
+4. Kiểm tra: chạy `SELECT jobname, schedule, active FROM cron.job;` thấy `expire-pending-bookings`,
+   `* * * * *`, `true`. Sau 1–2 phút, `SELECT status, start_time FROM cron.job_run_details ORDER BY
+start_time DESC LIMIT 5;` thấy `succeeded`.

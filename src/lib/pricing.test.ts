@@ -234,3 +234,22 @@ describe("quotePrice (theo thời điểm, múi giờ Việt Nam)", () => {
     ).toThrow(PricingError)
   })
 })
+
+describe("quoteLines", () => {
+  it("gộp các ô liền nhau cùng giá", async () => {
+    const { quoteLines } = await import("./pricing")
+    const slot = (startMinute: number, pricePerHour: number) => ({
+      startMinute,
+      endMinute: startMinute + 30,
+      pricePerHour,
+      price: pricePerHour / 2,
+      source: "sport" as const,
+    })
+    expect(
+      quoteLines({ slots: [slot(960, 80_000), slot(990, 80_000), slot(1020, 120_000)] })
+    ).toEqual([
+      { startMinute: 960, endMinute: 1020, pricePerHour: 80_000, amount: 80_000 },
+      { startMinute: 1020, endMinute: 1050, pricePerHour: 120_000, amount: 60_000 },
+    ])
+  })
+})

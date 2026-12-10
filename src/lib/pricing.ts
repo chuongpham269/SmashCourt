@@ -187,3 +187,30 @@ export function quotePrice(input: {
 
   return quoteByMinutes({ ...input, dateKey, startMinute, endMinute })
 }
+
+export type QuoteLine = {
+  startMinute: number
+  endMinute: number
+  pricePerHour: number
+  amount: number
+}
+
+/** Gộp các ô liền nhau cùng giá thành từng dòng để hiển thị chi tiết giá. */
+export function quoteLines(quote: Pick<PriceQuote, "slots">): QuoteLine[] {
+  const lines: QuoteLine[] = []
+  for (const slot of quote.slots) {
+    const last = lines.at(-1)
+    if (last && last.pricePerHour === slot.pricePerHour && last.endMinute === slot.startMinute) {
+      last.endMinute = slot.endMinute
+      last.amount += slot.price
+    } else {
+      lines.push({
+        startMinute: slot.startMinute,
+        endMinute: slot.endMinute,
+        pricePerHour: slot.pricePerHour,
+        amount: slot.price,
+      })
+    }
+  }
+  return lines.map((line) => ({ ...line, amount: Math.round(line.amount) }))
+}
