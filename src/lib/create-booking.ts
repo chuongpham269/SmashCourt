@@ -19,6 +19,7 @@ import {
   checkBookingTime,
 } from "@/lib/booking-validation"
 import { db } from "@/lib/db"
+import { expireOverdueInTx, notifyExpired } from "@/lib/expire-bookings"
 import type { SportCode } from "@/lib/sports"
 import { dayTypeOf, PricingError, quotePrice } from "@/lib/pricing"
 import { toVnDateKey } from "@/lib/time"
@@ -97,6 +98,8 @@ export async function createBooking(input: {
 
   // Mã đơn có UNIQUE; trùng (rất hiếm) thì thử lại với mã khác.
   for (let attempt = 0; attempt < 3; attempt++) {
+    // Đơn quá hạn được nhả trong transaction này; chỉ báo khách khi transaction đã commit.
+    let expiredIds: string[] = []
     try {
       const booking = await db.$transaction(
         async (tx) => {
@@ -111,23 +114,7 @@ export async function createBooking(input: {
           if (users.length === 0) throw new BookingRejected("user_not_found")
 
           // 3. Nhả các đơn chờ thanh toán đã quá hạn của sân này và của khách này.
-          const expired = await tx.$queryRaw<{ id: string }[]>`
-            UPDATE bookings SET status = 'EXPIRED', updated_at = now()
-            WHERE status = 'PENDING_PAYMENT' AND expires_at <= ${now}
-              AND (court_id = ${courtId}::uuid OR user_id = ${userId}::uuid)
-            RETURNING id`
-          if (expired.length > 0) {
-            await tx.auditLog.createMany({
-              data: expired.map((b) => ({
-                actorId: null,
-                action: "booking.expire",
-                entityType: "booking",
-                entityId: b.id,
-                before: { status: "PENDING_PAYMENT" },
-                after: { status: "EXPIRED" },
-              })),
-            })
-          }
+          expiredIds = await expireOverdueInTx(tx, now, { courtId, userId })
 
           // 4. Khóa sân (bảo trì) giao với khung giờ.
           const blocked = await tx.courtBlock.count({
@@ -227,6 +214,7 @@ export async function createBooking(input: {
         },
         { timeout: 15_000, maxWait: 10_000 }
       )
+      await notifyExpired(expiredIds)
       return { ok: true, booking }
     } catch (error) {
       if (error instanceof BookingRejected) return fail(error.code)

@@ -48,6 +48,7 @@ Hướng dẫn đưa SmashCourt lên Vercel (gói Hobby miễn phí), dùng data
 | `EMAIL_FROM`                                                           | Để trống nếu chưa có domain riêng                                                                  |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`            | Lịch thời gian thực, xem [REALTIME.md](REALTIME.md)                                                |
 | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL` | Thanh toán, xem [VNPAY.md](VNPAY.md)                                                               |
+| `CRON_SECRET`                                                          | Chuỗi ngẫu nhiên cho lịch nhả đơn quá hạn, xem mục pg_cron bên dưới                                |
 
 Để mặc định cả 3 môi trường (Production, Preview, Development) cho mỗi biến. Thiếu `DATABASE_URL` thì build
 sẽ dừng với lỗi `Thiếu biến môi trường DATABASE_URL`.
@@ -88,14 +89,27 @@ Tài khoản seed (admin và `khach1..3@example.com`) đã được xác nhận 
 
 ## Tự hủy đơn quá 15 phút chưa thanh toán (pg_cron)
 
-Đơn mới được giữ sân 15 phút. Một lịch chạy mỗi phút trên Supabase chuyển các đơn quá hạn sang
-`EXPIRED`. (Khi có người đặt, ứng dụng cũng tự nhả đơn quá hạn của sân đó, nên lịch này chủ yếu
-giúp trạng thái đơn và lịch trống luôn đúng.) Làm một lần:
+Đơn mới được giữ sân 15 phút. Mỗi phút cần có một lịch chuyển các đơn quá hạn sang `EXPIRED`.
+(Khi có người đặt, ứng dụng cũng tự nhả đơn quá hạn của sân đó, nên lịch này chủ yếu giúp trạng
+thái đơn, lịch trống và thông báo luôn đúng.)
+
+**Cách khuyên dùng: pg_cron gọi web** (nhả đơn + báo khách qua chuông và email):
+
+1. Supabase Dashboard → **Database → Extensions** → bật `pg_cron` và `pg_net`.
+2. Tạo một chuỗi bí mật ngẫu nhiên, ví dụ chạy `node -e "console.log(crypto.randomUUID())"`.
+   Thêm biến `CRON_SECRET` với giá trị đó trên Vercel rồi **Redeploy**. (Ở máy bạn thì điền vào
+   `.env.local` nếu muốn thử route ở localhost.)
+3. Mở [`docs/sql/pg-cron-expire-bookings-via-app.sql`](sql/pg-cron-expire-bookings-via-app.sql),
+   dán vào **SQL Editor**, thay domain và `CRON_SECRET` ngay trong SQL Editor (không sửa file trong
+   repo), rồi **Run**.
+4. Kiểm tra sau 1–2 phút: `SELECT status_code, content FROM net._http_response ORDER BY created DESC
+LIMIT 5;` thấy `200` và `{"expired":0}`. Gặp `401` là bí mật hai bên không khớp.
+
+**Cách dự phòng: chỉ SQL** (không cần `CRON_SECRET`, nhưng khách không nhận thông báo hết hạn):
 
 1. Chạy `npm run db:migrate` ở máy bạn (tạo hàm `public.expire_pending_bookings()`).
-2. Supabase Dashboard → **Database → Extensions** → tìm `pg_cron` → **Enable**.
-3. Supabase Dashboard → **SQL Editor** → **New query** → dán nội dung file
-   [`docs/sql/pg-cron-expire-bookings.sql`](sql/pg-cron-expire-bookings.sql) → **Run**.
-4. Kiểm tra: chạy `SELECT jobname, schedule, active FROM cron.job;` thấy `expire-pending-bookings`,
-   `* * * * *`, `true`. Sau 1–2 phút, `SELECT status, start_time FROM cron.job_run_details ORDER BY
-start_time DESC LIMIT 5;` thấy `succeeded`.
+2. Bật `pg_cron` như trên.
+3. Dán [`docs/sql/pg-cron-expire-bookings.sql`](sql/pg-cron-expire-bookings.sql) vào **SQL Editor** → **Run**.
+4. Kiểm tra: `SELECT jobname, schedule, active FROM cron.job;` thấy `expire-pending-bookings`.
+
+Chỉ dùng **một** trong hai cách.

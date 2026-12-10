@@ -41,6 +41,9 @@ export async function sendEmail({
   react,
   text,
 }: SendEmailInput): Promise<SendEmailResult> {
+  // Chạy test: không bao giờ gửi mail thật (kể cả khi .env.local đã có API key).
+  if (process.env.VITEST) return { ok: true, delivered: false }
+
   const isDev = process.env.NODE_ENV !== "production"
   if (isDev) {
     console.info(`\n[email] Tới: ${to}\n[email] Tiêu đề: ${subject}\n${text}\n`)

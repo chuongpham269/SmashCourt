@@ -94,7 +94,11 @@ describe.skipIf(!hasDb)(
       if (userIds.length === 0) return
       const bookings = await db.booking.findMany({
         where: { userId: { in: userIds } },
-        select: { id: true },
+        select: { id: true, code: true },
+      })
+      // Thông báo gửi cho admin về các đơn test.
+      await db.notification.deleteMany({
+        where: { OR: bookings.map((b) => ({ link: { contains: b.code } })) },
       })
       await db.auditLog.deleteMany({ where: { entityId: { in: bookings.map((b) => b.id) } } })
       await db.booking.deleteMany({ where: { userId: { in: userIds } } })

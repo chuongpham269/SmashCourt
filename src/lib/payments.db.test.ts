@@ -110,7 +110,11 @@ describe.skipIf(!hasDb)("thanh toán VNPay (cần DATABASE_URL)", { timeout: 60_
     if (userIds.length === 0) return
     const bookings = await db.booking.findMany({
       where: { userId: { in: userIds } },
-      select: { id: true, payments: { select: { id: true } } },
+      select: { id: true, code: true, payments: { select: { id: true } } },
+    })
+    // Thông báo gửi cho admin về các đơn test.
+    await db.notification.deleteMany({
+      where: { OR: bookings.map((b) => ({ link: { contains: b.code } })) },
     })
     const ids = bookings.flatMap((b) => [b.id, ...b.payments.map((p) => p.id)])
     await db.auditLog.deleteMany({ where: { entityId: { in: ids } } })

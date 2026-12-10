@@ -12,12 +12,14 @@ import { randomInt } from "node:crypto"
 import type { Prisma } from "@/generated/prisma/client"
 import { writeAuditLog } from "@/lib/audit"
 import { db } from "@/lib/db"
+import { notify, type NotifyEvent } from "@/lib/notify"
 import {
   buildPaymentUrl,
   IPN_RESPONSES,
   type IpnResponse,
   isVnpSuccess,
   verifySignature,
+  VNP_RESPONSE_MESSAGES,
   vnpayConfig,
   type VnpParams,
 } from "@/lib/vnpay"
@@ -126,7 +128,9 @@ export async function handleVnpayIpn(
     const success = isVnpSuccess(params)
     const rawData = params as Prisma.InputJsonValue
 
-    return await db.$transaction(async (tx) => {
+    // Sự kiện cần báo khách/admin; chỉ gửi khi transaction đã commit.
+    const events: NotifyEvent[] = []
+    const response = await db.$transaction(async (tx) => {
       // Khóa giao dịch và đơn: hai IPN trùng đến cùng lúc chỉ một cái được xử lý.
       const locked = await tx.$queryRaw<{ status: string }[]>`
         SELECT status::text AS status FROM payments WHERE id = ${payment.id}::uuid FOR UPDATE`
@@ -165,7 +169,17 @@ export async function handleVnpayIpn(
 
       // Thanh toán thất bại hoặc khách hủy: đơn vẫn chờ thanh toán, khách có thể thử lại
       // trong thời gian giữ chỗ.
-      if (!success) return IPN_RESPONSES.success
+      if (!success) {
+        if (booking.status === "PENDING_PAYMENT") {
+          const code = params.vnp_ResponseCode
+          events.push({
+            kind: "payment.failed",
+            bookingId: booking.id,
+            reason: code ? VNP_RESPONSE_MESSAGES[code] : undefined,
+          })
+        }
+        return IPN_RESPONSES.success
+      }
 
       if (booking.status === "PENDING_PAYMENT") {
         // Còn PENDING_PAYMENT nghĩa là sân vẫn đang được giữ cho đơn này (kể cả khi vừa quá hạn
@@ -185,6 +199,7 @@ export async function handleVnpayIpn(
           },
           tx
         )
+        events.push({ kind: "booking.confirmed", bookingId: booking.id })
       } else if (booking.status === "EXPIRED" || booking.status === "PAYMENT_FAILED") {
         // Tiền về sau khi đơn đã hết hạn và sân đã được nhả: đánh dấu để admin hoàn tiền.
         await tx.booking.update({
@@ -206,6 +221,7 @@ export async function handleVnpayIpn(
           },
           tx
         )
+        events.push({ kind: "booking.cancelled", bookingId: booking.id, by: "late_payment" })
       } else {
         // Đơn đã xác nhận bằng giao dịch khác (khách trả 2 lần) hoặc đã hủy: giữ nguyên đơn,
         // ghi nhật ký để admin hoàn lại khoản tiền thừa.
@@ -219,9 +235,13 @@ export async function handleVnpayIpn(
           },
           tx
         )
+        events.push({ kind: "payment.needs_refund", bookingId: booking.id, amount: payment.amount })
       }
       return IPN_RESPONSES.success
     })
+    // notify() không ném lỗi: thông báo hỏng cũng không làm VNPay gửi lại IPN.
+    await notify(events)
+    return response
   } catch (error) {
     console.error("[vnpay] lỗi xử lý IPN", error)
     return IPN_RESPONSES.unknownError

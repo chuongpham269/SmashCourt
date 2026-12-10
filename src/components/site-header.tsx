@@ -3,6 +3,7 @@ import { Suspense } from "react"
 
 import { DesktopNav, MobileMenuButton, MobileNav } from "@/components/main-nav"
 import { NavLinks } from "@/components/nav-links"
+import { NotificationBell } from "@/components/notification-bell"
 import { SiteLogo } from "@/components/site-logo"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
@@ -34,15 +35,23 @@ export function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <ThemeToggle />
-          <Suspense fallback={<UserMenuSkeleton />}>
-            <UserMenu />
+          <Suspense fallback={null}>
+            <NotificationBell />
           </Suspense>
+          {/* Trên mobile, phần tài khoản nằm trong menu trượt (MobileAccount). */}
+          <div className="hidden md:block">
+            <Suspense fallback={<UserMenuSkeleton />}>
+              <UserMenu />
+            </Suspense>
+          </div>
           <Button
             asChild
             size="lg"
-            className="bg-highlight font-semibold text-highlight-foreground hover:bg-highlight/85"
+            className="bg-highlight px-3 font-semibold text-highlight-foreground hover:bg-highlight/85 sm:px-4"
           >
-            <Link href="/dat-san">Đặt sân ngay</Link>
+            <Link href="/dat-san">
+              Đặt sân<span className="hidden sm:inline">&nbsp;ngay</span>
+            </Link>
           </Button>
         </div>
       </div>
