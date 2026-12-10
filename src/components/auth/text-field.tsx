@@ -35,7 +35,7 @@ export function TextField({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <InputComponent
         id={id}
-        type={type === "password" ? undefined : type}
+        {...(type === "password" ? {} : { type })}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
         className="h-11"
