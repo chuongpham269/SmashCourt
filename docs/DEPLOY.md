@@ -38,14 +38,15 @@ Hướng dẫn đưa SmashCourt lên Vercel (gói Hobby miễn phí), dùng data
 
 ## Biến môi trường cần khai báo
 
-| Biến             | Giá trị                                                                                            |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`   | Giống `.env.local` (transaction pooler, cổng **6543**, có `?pgbouncer=true`)                       |
-| `DIRECT_URL`     | Giống `.env.local` (session pooler, cổng 5432)                                                     |
-| `AUTH_SECRET`    | Giống `.env.local`, hoặc tạo mới bằng `npx auth secret` (tạo mới thì mọi người phải đăng nhập lại) |
-| `APP_URL`        | Domain Vercel của bạn, ví dụ `https://smashcourt.vercel.app` (không có `/` ở cuối)                 |
-| `RESEND_API_KEY` | API key Resend (xem mục Email)                                                                     |
-| `EMAIL_FROM`     | Để trống nếu chưa có domain riêng                                                                  |
+| Biến                                                                   | Giá trị                                                                                            |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                         | Giống `.env.local` (transaction pooler, cổng **6543**, có `?pgbouncer=true`)                       |
+| `DIRECT_URL`                                                           | Giống `.env.local` (session pooler, cổng 5432)                                                     |
+| `AUTH_SECRET`                                                          | Giống `.env.local`, hoặc tạo mới bằng `npx auth secret` (tạo mới thì mọi người phải đăng nhập lại) |
+| `APP_URL`                                                              | Domain Vercel của bạn, ví dụ `https://smashcourt.vercel.app` (không có `/` ở cuối)                 |
+| `RESEND_API_KEY`                                                       | API key Resend (xem mục Email)                                                                     |
+| `EMAIL_FROM`                                                           | Để trống nếu chưa có domain riêng                                                                  |
+| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL` | Thanh toán, xem [VNPAY.md](VNPAY.md)                                                               |
 
 Để mặc định cả 3 môi trường (Production, Preview, Development) cho mỗi biến. Thiếu `DATABASE_URL` thì build
 sẽ dừng với lỗi `Thiếu biến môi trường DATABASE_URL`.

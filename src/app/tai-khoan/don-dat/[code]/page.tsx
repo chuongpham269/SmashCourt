@@ -1,5 +1,4 @@
-// Chi tiết một đơn của khách. Bước 8: hiện thông tin đơn và đồng hồ giữ chỗ 15 phút;
-// nút thanh toán VNPay làm ở bước 9.
+// Chi tiết một đơn của khách: thông tin đơn, đồng hồ giữ chỗ 15 phút và nút thanh toán VNPay.
 import { ArrowLeft } from "lucide-react"
 import type { Metadata } from "next"
 import { io } from "next/cache"
@@ -8,6 +7,7 @@ import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
 import { HoldCountdown } from "@/components/booking/hold-countdown"
+import { PayButton } from "@/components/booking/pay-button"
 import { Button } from "@/components/ui/button"
 import { canCancelAt, cancelDeadline } from "@/lib/booking-validation"
 import {
@@ -27,6 +27,7 @@ import {
   vnWeekdayName,
 } from "@/lib/time"
 import { getUserBookingByCode } from "@/lib/user-bookings"
+import { VNP_RESPONSE_MESSAGES } from "@/lib/vnpay"
 import { cn } from "@/lib/utils"
 
 export async function generateMetadata({
@@ -69,6 +70,10 @@ async function BookingDetail({
   const sport = sportByCode(booking.court.sport)
   const dateKey = toVnDateKey(booking.startAt)
   const deadline = cancelDeadline(booking.startAt)
+  const lastPayment = booking.payments[0]
+  const responseCode = (lastPayment?.rawData as { vnp_ResponseCode?: string } | null)
+    ?.vnp_ResponseCode
+  const lastPaymentReason = responseCode ? VNP_RESPONSE_MESSAGES[responseCode] : undefined
 
   return (
     <div className="space-y-6">
@@ -126,12 +131,16 @@ async function BookingDetail({
 
       {status === "PENDING_PAYMENT" && (
         <div className="space-y-2">
-          <Button size="lg" className="h-12 w-full text-base" disabled>
-            Thanh toán qua VNPay
-          </Button>
-          <p className="text-center text-sm text-muted-foreground">
-            Thanh toán VNPay sẽ có ở bước 9.
-          </p>
+          {lastPayment?.status === "FAILED" && (
+            <p
+              role="status"
+              className="rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+            >
+              Lần thanh toán trước chưa thành công
+              {lastPaymentReason ? `: ${lastPaymentReason}` : "."} Bạn có thể thử lại.
+            </p>
+          )}
+          <PayButton bookingCode={booking.code} />
         </div>
       )}
 

@@ -9,7 +9,16 @@ export async function getUserBookingByCode(userId: string, code: string) {
   if (!isBookingCode(normalized)) return null
   const booking = await db.booking.findUnique({
     where: { code: normalized },
-    include: { court: { select: { id: true, name: true, sport: true } } },
+    include: {
+      court: { select: { id: true, name: true, sport: true } },
+      // Giao dịch gần nhất đã có kết quả, để báo khách lần trước thất bại.
+      payments: {
+        where: { status: { not: "PENDING" } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { status: true, rawData: true },
+      },
+    },
   })
   if (!booking || booking.userId !== userId) return null
   return booking

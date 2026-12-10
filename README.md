@@ -9,7 +9,7 @@
 
 Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui, next-themes (dark mode), Vitest,
 PostgreSQL (Supabase) + Prisma 7.
-Các phần sau sẽ thêm dần: Auth.js, VNPay, Resend.
+Hướng dẫn: deploy [docs/DEPLOY.md](docs/DEPLOY.md), thanh toán VNPay sandbox [docs/VNPAY.md](docs/VNPAY.md).
 
 ## Chạy dự án
 
