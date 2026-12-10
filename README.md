@@ -42,6 +42,10 @@ qua (dữ liệu cho báo cáo) và vài đơn sắp tới ở đủ các trạn
 - Quyền được kiểm tra ở server qua `requireUser()` / `requireAdmin()` trong `src/lib/session.ts`;
   `src/proxy.ts` chỉ chuyển hướng sớm cho tiện.
 
+## Deploy
+
+Xem [docs/DEPLOY.md](docs/DEPLOY.md) (Vercel + Supabase + Resend).
+
 ## Lệnh thường dùng
 
 | Lệnh                     | Tác dụng                         |

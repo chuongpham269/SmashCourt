@@ -10,7 +10,14 @@ function createPrismaClient() {
     throw new Error("Thiếu biến môi trường DATABASE_URL (xem .env.example).")
   }
   // DATABASE_URL là chuỗi kết nối pooled (Supabase pooler, chế độ transaction) để chạy tốt trên serverless.
-  const adapter = new PrismaPg({ connectionString })
+  // Trên Vercel mỗi instance chỉ giữ vài kết nối và đóng kết nối rảnh sớm, tránh làm đầy pooler
+  // khi có nhiều instance chạy song song.
+  const adapter = new PrismaPg({
+    connectionString,
+    max: process.env.VERCEL ? 3 : 10,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 10_000,
+  })
   return new PrismaClient({ adapter })
 }
 

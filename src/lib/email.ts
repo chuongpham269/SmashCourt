@@ -15,9 +15,20 @@ export type SendEmailResult = { ok: true; delivered: boolean } | { ok: false }
 
 const DEFAULT_FROM = "SmashCourt <onboarding@resend.dev>"
 
+/**
+ * Gốc URL của web: APP_URL nếu có; trên Vercel thì lấy domain production do Vercel cung cấp;
+ * cuối cùng là localhost khi dev.
+ */
+export function appBaseUrl(env: Record<string, string | undefined> = process.env): string {
+  if (env.APP_URL) return env.APP_URL
+  const vercelHost = env.VERCEL_PROJECT_PRODUCTION_URL || env.VERCEL_URL
+  if (vercelHost) return `https://${vercelHost}`
+  return "http://localhost:3000"
+}
+
 /** URL tuyệt đối tới một trang của web, dùng trong email. */
 export function appUrl(path: string): string {
-  return new URL(path, process.env.APP_URL || "http://localhost:3000").toString()
+  return new URL(path, appBaseUrl()).toString()
 }
 
 /**
