@@ -5,10 +5,11 @@ import "server-only"
 
 import { db } from "@/lib/db"
 import { type PriceQuote, PricingError, quotePrice } from "@/lib/pricing"
+import type { SportCode } from "@/lib/sports"
 import { toVnDateKey } from "@/lib/time"
 
 export type PriceQuoteResult =
-  | { ok: true; quote: PriceQuote; court: { id: string; name: string; sport: string } }
+  | { ok: true; quote: PriceQuote; court: { id: string; name: string; sport: SportCode } }
   | { ok: false; code: "court_not_found" | "invalid_range" | "missing_rule"; message: string }
 
 /** "YYYY-MM-DD" -> giá trị cột DATE trong Postgres (Prisma đọc/ghi DATE ở 00:00 UTC). */

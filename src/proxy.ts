@@ -6,7 +6,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 
 /** Trang cần đăng nhập. */
-const PROTECTED_PREFIXES = ["/tai-khoan", "/admin"]
+const PROTECTED_PREFIXES = ["/tai-khoan", "/admin", "/dat-san/xac-nhan"]
 /** Trang chỉ dành cho người chưa đăng nhập. */
 const GUEST_ONLY_PATHS = ["/dang-nhap", "/dang-ky", "/quen-mat-khau"]
 
@@ -31,5 +31,12 @@ export default auth((request) => {
 })
 
 export const config = {
-  matcher: ["/tai-khoan/:path*", "/admin/:path*", "/dang-nhap", "/dang-ky", "/quen-mat-khau"],
+  matcher: [
+    "/tai-khoan/:path*",
+    "/admin/:path*",
+    "/dat-san/xac-nhan",
+    "/dang-nhap",
+    "/dang-ky",
+    "/quen-mat-khau",
+  ],
 }
