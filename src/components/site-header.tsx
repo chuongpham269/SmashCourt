@@ -50,7 +50,9 @@ export function SiteHeader() {
             className="bg-highlight px-3 font-semibold text-highlight-foreground hover:bg-highlight/85 sm:px-4"
           >
             <Link href="/dat-san">
-              Đặt sân<span className="hidden sm:inline">&nbsp;ngay</span>
+              <span>
+                Đặt sân<span className="hidden sm:inline"> ngay</span>
+              </span>
             </Link>
           </Button>
         </div>

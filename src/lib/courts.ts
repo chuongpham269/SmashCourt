@@ -175,6 +175,77 @@ export async function getCourtReviews(id: string, limit = 20): Promise<CourtRevi
   }))
 }
 
+export const REVIEWS_PAGE_SIZE = 10
+
+export type CourtReviewStats = {
+  average: number | null
+  count: number
+  /** Số đánh giá theo số sao 1..5. */
+  counts: Record<1 | 2 | 3 | 4 | 5, number>
+}
+
+/** Điểm trung bình và phân bố sao của một sân (không tính đánh giá bị ẩn). */
+export async function getCourtReviewStats(id: string): Promise<CourtReviewStats> {
+  "use cache"
+  cacheLife("hours")
+  cacheTag(COURTS_TAG, courtReviewsTag(id))
+
+  const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
+  if (!isCourtId(id)) return { average: null, count: 0, counts }
+  const rows = await db.review.groupBy({
+    by: ["rating"],
+    where: { courtId: id, isHidden: false },
+    _count: { _all: true },
+  })
+  let count = 0
+  let sum = 0
+  for (const row of rows) {
+    counts[row.rating as 1 | 2 | 3 | 4 | 5] = row._count._all
+    count += row._count._all
+    sum += row.rating * row._count._all
+  }
+  return { average: count > 0 ? sum / count : null, count, counts }
+}
+
+/** Một trang đánh giá của sân, mới nhất trước (không có đánh giá bị ẩn). */
+export async function getCourtReviewsPage(
+  id: string,
+  page: number
+): Promise<{ items: CourtReview[]; page: number; pageCount: number }> {
+  "use cache"
+  cacheLife("hours")
+  cacheTag(COURTS_TAG, courtReviewsTag(id))
+
+  if (!isCourtId(id)) return { items: [], page: 1, pageCount: 1 }
+  const total = await db.review.count({ where: { courtId: id, isHidden: false } })
+  const pageCount = Math.max(1, Math.ceil(total / REVIEWS_PAGE_SIZE))
+  const current = Math.min(Math.max(1, page), pageCount)
+  const reviews = await db.review.findMany({
+    where: { courtId: id, isHidden: false },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (current - 1) * REVIEWS_PAGE_SIZE,
+    take: REVIEWS_PAGE_SIZE,
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+      user: { select: { name: true } },
+    },
+  })
+  return {
+    items: reviews.map((r) => ({
+      id: r.id,
+      rating: r.rating,
+      comment: r.comment,
+      createdAt: r.createdAt,
+      authorName: publicDisplayName(r.user.name),
+    })),
+    page: current,
+    pageCount,
+  }
+}
+
 /** Id các sân đang hoạt động, để dựng sẵn trang chi tiết lúc build. */
 export async function getActiveCourtIds(): Promise<string[]> {
   "use cache"

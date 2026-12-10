@@ -1,6 +1,6 @@
 // Lịch sử đặt sân của khách: 3 tab (Sắp tới, Đã qua, Đã hủy/hoàn tiền), phân trang.
 // Tab và trang nằm trên URL: ?tab=da-qua&trang=2
-import { CalendarX2, ChevronLeft, ChevronRight } from "lucide-react"
+import { CalendarX2, ChevronLeft, ChevronRight, Star } from "lucide-react"
 import type { Metadata } from "next"
 import { io } from "next/cache"
 import Link from "next/link"
@@ -8,6 +8,7 @@ import { Suspense } from "react"
 
 import { BookingStatusBadge } from "@/components/booking/booking-status-badge"
 import { PayButton } from "@/components/booking/pay-button"
+import { ReviewDialog } from "@/components/booking/review-dialog"
 import { SportIcon } from "@/components/sport-icon"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/lib/booking-history"
 import { effectiveStatus } from "@/lib/booking-status"
 import { formatVnd } from "@/lib/format"
+import { reviewEligibility } from "@/lib/review-rules"
 import { requireUser } from "@/lib/session"
 import { sportByCode } from "@/lib/sports"
 import {
@@ -148,7 +150,25 @@ async function BookingHistory({
                   </span>
                 </Link>
                 <div className="flex shrink-0 flex-col gap-2 sm:w-40">
-                  {status === "PENDING_PAYMENT" ? (
+                  {reviewEligibility(
+                    { status, endAt: booking.endAt, hasReview: booking.review !== null },
+                    now
+                  ).ok ? (
+                    <ReviewDialog
+                      bookingCode={booking.code}
+                      summary={`${booking.court.name} · ${sport.name}, ${formatVnTime(booking.startAt)}–${formatVnTime(booking.endAt)} ${formatVnDate(booking.startAt)}`}
+                    />
+                  ) : booking.review ? (
+                    <Button asChild variant="outline" className="w-full">
+                      <Link
+                        href={detailHref}
+                        aria-label={`Đã đánh giá ${booking.review.rating} sao, xem chi tiết`}
+                      >
+                        <Star className="fill-amber-400 text-amber-400" data-icon="inline-start" />
+                        Đã đánh giá {booking.review.rating}/5
+                      </Link>
+                    </Button>
+                  ) : status === "PENDING_PAYMENT" ? (
                     <PayButton bookingCode={booking.code} label="Thanh toán tiếp" size="default" />
                   ) : (
                     <Button asChild variant="outline" size="default" className="w-full">

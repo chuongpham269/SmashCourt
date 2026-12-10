@@ -2,16 +2,17 @@ import { ArrowLeft, Check, House, Layers, Sun } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
 
 import { CourtGallery } from "@/components/courts/court-gallery"
 import { PriceTableView } from "@/components/courts/price-table-view"
-import { RatingBadge, Stars } from "@/components/courts/rating"
+import { CourtReviews, CourtReviewsSkeleton } from "@/components/courts/court-reviews"
+import { RatingBadge } from "@/components/courts/rating"
 import { SportIcon } from "@/components/sport-icon"
 import { Button } from "@/components/ui/button"
-import { getActiveCourtIds, getCourtDetail, getCourtReviews } from "@/lib/courts"
+import { getActiveCourtIds, getCourtDetail } from "@/lib/courts"
 import { formatVnd } from "@/lib/format"
 import { sportByCode } from "@/lib/sports"
-import { formatVnDate } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
 // Dựng sẵn trang của mọi sân lúc build. Sân thêm sau sẽ được dựng ở lần truy cập đầu.
@@ -40,9 +41,9 @@ export async function generateMetadata({ params }: PageProps<"/san/[id]">): Prom
   }
 }
 
-export default async function CourtDetailPage({ params }: PageProps<"/san/[id]">) {
+export default async function CourtDetailPage({ params, searchParams }: PageProps<"/san/[id]">) {
   const { id } = await params
-  const [court, reviews] = await Promise.all([getCourtDetail(id), getCourtReviews(id)])
+  const court = await getCourtDetail(id)
   if (!court) notFound()
 
   const sport = sportByCode(court.sport)
@@ -128,30 +129,13 @@ export default async function CourtDetailPage({ params }: PageProps<"/san/[id]">
         <PriceTableView table={court.priceTable} />
       </section>
 
-      <section className="mt-12">
+      <section id="danh-gia" className="mt-12 scroll-mt-24">
         <h2 className="mb-4 text-3xl font-bold uppercase italic">
           Đánh giá{court.rating.count > 0 && ` (${court.rating.count})`}
         </h2>
-        {reviews.length === 0 ? (
-          <p className="rounded-3xl border border-dashed p-8 text-center text-muted-foreground">
-            Sân chưa có đánh giá. Đặt sân và chia sẻ cảm nhận sau khi chơi nhé!
-          </p>
-        ) : (
-          <ul className="grid gap-4 md:grid-cols-2">
-            {reviews.map((review) => (
-              <li key={review.id} className="space-y-2 rounded-3xl border bg-card p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold">{review.authorName}</span>
-                  <time className="text-xs text-muted-foreground">
-                    {formatVnDate(review.createdAt)}
-                  </time>
-                </div>
-                <Stars value={review.rating} />
-                {review.comment && <p className="text-sm leading-relaxed">{review.comment}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
+        <Suspense fallback={<CourtReviewsSkeleton />}>
+          <CourtReviews courtId={court.id} searchParams={searchParams} />
+        </Suspense>
       </section>
     </article>
   )

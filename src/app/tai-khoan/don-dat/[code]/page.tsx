@@ -11,11 +11,14 @@ import { BookingStatusBadge } from "@/components/booking/booking-status-badge"
 import { CancelBookingButton } from "@/components/booking/cancel-booking-button"
 import { HoldCountdown } from "@/components/booking/hold-countdown"
 import { PayButton } from "@/components/booking/pay-button"
+import { ReviewDialog } from "@/components/booking/review-dialog"
+import { Stars } from "@/components/courts/rating"
 import { Button } from "@/components/ui/button"
 import { buildTimeline, canCustomerCancel } from "@/lib/booking-history"
 import { effectiveStatus } from "@/lib/booking-status"
 import { cancelDeadline } from "@/lib/booking-validation"
 import { formatVnd } from "@/lib/format"
+import { reviewEligibility } from "@/lib/review-rules"
 import { requireUser } from "@/lib/session"
 import { sportByCode } from "@/lib/sports"
 import {
@@ -77,6 +80,10 @@ async function BookingDetail({
   const deadline = cancelDeadline(booking.startAt)
   const deadlineText = `${formatVnTime(deadline)} ngày ${formatVnDate(deadline)}`
   const lastResult = booking.payments.find((p) => p.status !== "PENDING")
+  const canReview = reviewEligibility(
+    { status, endAt: booking.endAt, hasReview: booking.review !== null },
+    now
+  ).ok
   const cancellable = canCustomerCancel({ status, startAt: booking.startAt }, now)
   const timeline = buildTimeline(
     await getBookingAuditRows(
@@ -178,6 +185,42 @@ async function BookingDetail({
             )
           )}
         </div>
+      )}
+
+      {(booking.review || canReview) && (
+        <section className="space-y-3">
+          <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+            Đánh giá của bạn
+          </h2>
+          {booking.review ? (
+            <div className="space-y-2 rounded-3xl border bg-card p-5">
+              <div className="flex items-center justify-between gap-2">
+                <Stars value={booking.review.rating} />
+                <time className="text-xs text-muted-foreground">
+                  {formatVnDate(booking.review.createdAt)}
+                </time>
+              </div>
+              {booking.review.comment && (
+                <p className="text-sm leading-relaxed">{booking.review.comment}</p>
+              )}
+              {booking.review.isHidden && (
+                <p className="text-xs text-muted-foreground">
+                  Đánh giá này đã bị quản trị viên ẩn khỏi trang sân.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3 rounded-3xl border border-dashed p-5 text-center">
+              <p className="text-sm text-muted-foreground">
+                Bạn đã chơi xong. Chia sẻ cảm nhận để giúp người chơi khác chọn sân nhé!
+              </p>
+              <ReviewDialog
+                bookingCode={booking.code}
+                summary={`${booking.court.name} · ${sport.name}, ${timeText} ${dateText}`}
+              />
+            </div>
+          )}
+        </section>
       )}
 
       <section className="space-y-3">

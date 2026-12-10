@@ -72,7 +72,10 @@ export async function listUserBookings(input: {
     orderBy: TAB_ORDER[tab],
     skip: (page - 1) * BOOKINGS_PAGE_SIZE,
     take: BOOKINGS_PAGE_SIZE,
-    include: { court: { select: { id: true, name: true, sport: true } } },
+    include: {
+      court: { select: { id: true, name: true, sport: true } },
+      review: { select: { rating: true } },
+    },
   })
   return {
     bookings,
@@ -91,6 +94,7 @@ export async function getUserBookingByCode(userId: string, code: string) {
     where: { code: normalized },
     include: {
       court: { select: { id: true, name: true, sport: true } },
+      review: { select: { rating: true, comment: true, isHidden: true, createdAt: true } },
       payments: {
         orderBy: { createdAt: "desc" },
         select: {
