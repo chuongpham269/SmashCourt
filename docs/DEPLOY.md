@@ -46,6 +46,7 @@ Hướng dẫn đưa SmashCourt lên Vercel (gói Hobby miễn phí), dùng data
 | `APP_URL`                                                              | Domain Vercel của bạn, ví dụ `https://smashcourt.vercel.app` (không có `/` ở cuối)                 |
 | `RESEND_API_KEY`                                                       | API key Resend (xem mục Email)                                                                     |
 | `EMAIL_FROM`                                                           | Để trống nếu chưa có domain riêng                                                                  |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`            | Lịch thời gian thực, xem [REALTIME.md](REALTIME.md)                                                |
 | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL` | Thanh toán, xem [VNPAY.md](VNPAY.md)                                                               |
 
 Để mặc định cả 3 môi trường (Production, Preview, Development) cho mỗi biến. Thiếu `DATABASE_URL` thì build

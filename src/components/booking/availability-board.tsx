@@ -3,6 +3,9 @@
 import { ArrowRight, X } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
+import { toast } from "sonner"
+
+import { type LiveStatus, useAvailabilityLive } from "@/components/booking/use-availability-live"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -19,7 +22,7 @@ import {
 import { SLOT_MINUTES } from "@/lib/booking-rules"
 import { bookingSearchUrl, confirmBookingUrl } from "@/lib/booking-search-params"
 import { formatVnd } from "@/lib/format"
-import type { SportSlug } from "@/lib/sports"
+import { sportBySlug, type SportSlug } from "@/lib/sports"
 import { formatMinuteOfDay } from "@/lib/time"
 import { cn } from "@/lib/utils"
 
@@ -60,6 +63,28 @@ export function AvailabilityBoard(props: Props) {
     const initial = { courtId, start, end }
     return checkSelection(grid, initial).ok ? initial : null
   })
+  // Lịch thời gian thực: có người đặt/hủy/khóa sân thì dữ liệu lưới được tải lại.
+  const live = useAvailabilityLive(sportBySlug(sport)!.code, props.grid.date)
+
+  // Dữ liệu lưới mới về mà ô đang chọn không còn đặt được: bỏ chọn và báo khách.
+  // (Cập nhật state ngay khi render theo mẫu "lưu giá trị trước", không dùng effect.)
+  const [prevGrid, setPrevGrid] = useState(grid)
+  const [lostCount, setLostCount] = useState(0)
+  if (grid !== prevGrid) {
+    setPrevGrid(grid)
+    if (selection && !checkSelection(grid, selection).ok) {
+      setSelection(null)
+      setLostCount((n) => n + 1)
+    }
+  }
+  useEffect(() => {
+    if (lostCount > 0) {
+      toast.warning("Khung giờ bạn chọn vừa có người đặt hoặc không còn đặt được.", {
+        description: "Vui lòng chọn giờ khác trên lưới.",
+      })
+    }
+  }, [lostCount])
+
   const check = selection ? checkSelection(grid, selection) : null
   const selectedCourt = selection ? grid.courts.find((c) => c.id === selection.courtId) : null
 
@@ -124,7 +149,10 @@ export function AvailabilityBoard(props: Props) {
 
   return (
     <div className="space-y-4">
-      <Legend />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Legend />
+        <LiveBadge status={live} />
+      </div>
 
       <div className="overflow-x-auto rounded-3xl border bg-card select-none">
         <table className="border-separate border-spacing-1 text-xs" role="grid">
@@ -271,6 +299,35 @@ export function AvailabilityBoard(props: Props) {
         </div>
       </div>
     </div>
+  )
+}
+
+const LIVE_LABEL: Record<LiveStatus, string> = {
+  off: "",
+  connecting: "Đang kết nối…",
+  live: "Cập nhật trực tiếp",
+  error: "Mất kết nối, đang thử lại",
+}
+
+/** Trạng thái kết nối thời gian thực. Chưa cấu hình Supabase thì không hiện gì. */
+function LiveBadge({ status }: { status: LiveStatus }) {
+  if (status === "off") return null
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
+      title="Lịch tự cập nhật khi có người đặt hoặc hủy sân"
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "size-2 rounded-full",
+          status === "live" && "animate-pulse bg-primary",
+          status === "connecting" && "bg-amber-500",
+          status === "error" && "bg-destructive"
+        )}
+      />
+      {LIVE_LABEL[status]}
+    </span>
   )
 }
 
