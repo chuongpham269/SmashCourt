@@ -37,7 +37,7 @@ qua (dữ liệu cho báo cáo) và vài đơn sắp tới ở đủ các trạn
 ## Đăng nhập và email
 
 - Chỉ đăng nhập bằng email + mật khẩu (Auth.js). Đăng ký xong phải bấm link xác nhận trong email mới đăng nhập được.
-- Chưa cấu hình `RESEND_API_KEY` thì email không được gửi đi mà **in ra terminal** đang chạy `npm run dev`
+- Chưa cấu hình `BREVO_API_KEY` hoặc `RESEND_API_KEY` thì email không được gửi đi mà **in ra terminal** đang chạy `npm run dev`
   (tìm dòng `[email]`, mở link trong đó để xác nhận email hoặc đặt lại mật khẩu).
 - Quyền được kiểm tra ở server qua `requireUser()` / `requireAdmin()` trong `src/lib/session.ts`;
   `src/proxy.ts` chỉ chuyển hướng sớm cho tiện.

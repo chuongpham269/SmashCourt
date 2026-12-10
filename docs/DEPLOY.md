@@ -44,8 +44,8 @@ Hướng dẫn đưa SmashCourt lên Vercel (gói Hobby miễn phí), dùng data
 | `DIRECT_URL`                                                           | Giống `.env.local` (session pooler, cổng 5432)                                                     |
 | `AUTH_SECRET`                                                          | Giống `.env.local`, hoặc tạo mới bằng `npx auth secret` (tạo mới thì mọi người phải đăng nhập lại) |
 | `APP_URL`                                                              | Domain Vercel của bạn, ví dụ `https://smashcourt.vercel.app` (không có `/` ở cuối)                 |
-| `RESEND_API_KEY`                                                       | API key Resend (xem mục Email)                                                                     |
-| `EMAIL_FROM`                                                           | Để trống nếu chưa có domain riêng                                                                  |
+| `BREVO_API_KEY` hoặc `RESEND_API_KEY`                                  | Khóa gửi mail (xem mục Email)                                                                      |
+| `EMAIL_FROM`                                                           | Người gửi; bắt buộc khi dùng Brevo (email đã xác minh)                                             |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`            | Lịch thời gian thực, xem [REALTIME.md](REALTIME.md)                                                |
 | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_URL`, `VNPAY_RETURN_URL` | Thanh toán, xem [VNPAY.md](VNPAY.md)                                                               |
 | `CRON_SECRET`                                                          | Chuỗi ngẫu nhiên cho lịch nhả đơn quá hạn, xem mục pg_cron bên dưới                                |
@@ -59,18 +59,37 @@ Lần deploy đầu chưa biết domain thì cứ để trống `APP_URL`: app t
 Khi biết domain, vào **Settings → Environment Variables** thêm `APP_URL`, rồi **Deployments → ⋯ → Redeploy**
 (biến môi trường chỉ có tác dụng với lần deploy sau khi sửa).
 
-## Email (Resend)
+## Email (Brevo hoặc Resend)
 
-Trên Vercel không có terminal để xem link như khi dev, nên **phải có `RESEND_API_KEY`** thì người dùng mới
-nhận được mail xác nhận và đăng nhập được.
+Trên Vercel không có terminal để xem link như khi dev, nên **phải cấu hình một dịch vụ gửi mail** thì người
+dùng mới nhận được mail xác nhận và đăng nhập được. Có `BREVO_API_KEY` thì app dùng Brevo, không có thì dùng
+`RESEND_API_KEY`.
+
+### Brevo (khuyên dùng cho đồ án)
+
+Không cần tên miền riêng: chỉ cần xác minh một địa chỉ người gửi là gửi được tới mọi người. Gói miễn phí
+khoảng 300 mail/ngày.
+
+1. Đăng ký tại <https://www.brevo.com>.
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: tên `SmashCourt`, email của bạn, rồi bấm link
+   xác nhận Brevo gửi về hộp thư.
+3. **SMTP & API → tab API Keys → Generate a new API key**. Khóa đúng có dạng `xkeysib-...`.
+   (Tab SMTP có khóa `xsmtpsib-...`: **không dùng được** với app này.)
+4. Điền vào `.env.local` và thêm lên Vercel:
+   - `BREVO_API_KEY=xkeysib-...`
+   - `EMAIL_FROM=SmashCourt <email-vua-xac-minh@gmail.com>`
+5. **Security → Authorised IPs**: nếu đang bật thì tắt, vì máy chủ Vercel đổi IP liên tục.
+
+Người gửi là Gmail nên mail có thể vào thư mục Spam; lúc demo nhắc người dùng kiểm tra cả mục này.
+
+### Resend
 
 1. Tạo tài khoản tại <https://resend.com>, vào **API Keys → Create API Key** (quyền Sending access).
-2. Dán key vào `RESEND_API_KEY` trên Vercel (và vào `.env.local` nếu muốn dev cũng gửi mail thật).
+2. Dán key vào `RESEND_API_KEY`.
 
-Giới hạn gói miễn phí khi **chưa xác minh domain**: chỉ gửi được tới **chính email đăng ký tài khoản Resend**,
-người gửi là `onboarding@resend.dev`. Đủ để tự demo, nhưng người khác đăng ký sẽ không nhận được mail.
-Muốn gửi cho mọi người: thêm domain của bạn trong **Resend → Domains**, khai báo các bản ghi DNS theo hướng dẫn,
-rồi đặt `EMAIL_FROM`, ví dụ `SmashCourt <no-reply@ten-mien-cua-ban.com>`.
+Khi **chưa xác minh domain**, Resend chỉ gửi được tới **chính email đăng ký tài khoản Resend**, người gửi là
+`onboarding@resend.dev`. Muốn gửi cho mọi người: thêm domain trong **Resend → Domains**, khai báo DNS, rồi đặt
+`EMAIL_FROM`, ví dụ `SmashCourt <no-reply@ten-mien-cua-ban.com>`.
 
 Tài khoản seed (admin và `khach1..3@example.com`) đã được xác nhận sẵn nên đăng nhập được ngay, không cần mail.
 
@@ -78,7 +97,7 @@ Tài khoản seed (admin và `khach1..3@example.com`) đã được xác nhận 
 
 - Mở trang chủ, trang `/dang-nhap`; đăng nhập bằng tài khoản admin trong seed.
 - Đăng ký bằng chính email tài khoản Resend, kiểm tra link trong mail mở đúng domain Vercel.
-- Vercel → project → **Logs**: không có lỗi kết nối database. Nếu thấy lỗi `[email]`, kiểm tra `RESEND_API_KEY`.
+- Vercel → project → **Logs**: không có lỗi kết nối database. Nếu thấy lỗi `[email]`, kiểm tra `BREVO_API_KEY`/`RESEND_API_KEY` và `EMAIL_FROM`.
 - **Settings → Functions**: vùng chạy (Function Region) là Singapore (`sin1`).
 
 ## Những lần deploy sau
