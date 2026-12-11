@@ -4,7 +4,7 @@
 // Tự bỏ qua khi chưa có DATABASE_URL.
 import { describe, expect, it, vi } from "vitest"
 
-import { vnDateTime } from "./time"
+import { toVnDateKey, toVnMinuteOfDay, vnDateTime } from "./time"
 
 const hasDb = Boolean(process.env.DATABASE_URL)
 
@@ -71,12 +71,44 @@ describe.skipIf(!hasDb)("getPriceQuote (cần DATABASE_URL, dữ liệu seed)", 
     expect(result).toMatchObject({ ok: false, code: "court_not_found" })
   })
 
-  it("tính lại giá của các đơn mẫu khớp với số tiền đã lưu", async () => {
-    const bookings = await db.booking.findMany({ take: 15, orderBy: { startAt: "asc" } })
+  it("báo giá các khung giờ của đơn có sẵn khớp với bảng giá đang lưu trong database", async () => {
+    // Không so với totalPrice của đơn: đó là giá lúc đặt, admin có thể đã đổi bảng giá sau đó.
+    // Giá kỳ vọng tính tay từng ô 30 phút từ bảng price_rules và holidays hiện tại.
+    const [bookings, rules, holidays] = await Promise.all([
+      db.booking.findMany({ take: 15, orderBy: { startAt: "asc" }, include: { court: true } }),
+      db.priceRule.findMany(),
+      db.holiday.findMany(),
+    ])
     expect(bookings.length).toBeGreaterThan(0)
+    const holidayKeys = new Set(holidays.map((h) => h.date.toISOString().slice(0, 10)))
+
+    const expectedTotal = (courtId: string, sport: string, startAt: Date, endAt: Date) => {
+      const dateKey = toVnDateKey(startAt)
+      const dow = new Date(`${dateKey}T00:00:00Z`).getUTCDay()
+      const dayType = holidayKeys.has(dateKey) ? "HOLIDAY" : dow === 0 || dow === 6 ? "WEEKEND" : "WEEKDAY"
+      let total = 0
+      for (let m = toVnMinuteOfDay(startAt); m < toVnMinuteOfDay(endAt); m += 30) {
+        const covers = (r: (typeof rules)[number]) =>
+          r.sport === sport && r.dayType === dayType && r.startMinute <= m && m + 30 <= r.endMinute
+        const rule =
+          rules.find((r) => r.courtId === courtId && covers(r)) ??
+          rules.find((r) => r.courtId === null && covers(r))
+        if (!rule) return null // bảng giá thiếu ô này
+        total += rule.pricePerHour / 2
+      }
+      return total
+    }
+
     for (const b of bookings) {
       const result = await getPriceQuote({ courtId: b.courtId, startAt: b.startAt, endAt: b.endAt })
-      expect(result.ok && result.quote.total, `đơn ${b.code}`).toBe(b.totalPrice)
+      const expected = expectedTotal(b.courtId, b.court.sport, b.startAt, b.endAt)
+      if (!b.court.isActive) {
+        expect(result, `đơn ${b.code}`).toMatchObject({ ok: false, code: "court_not_found" })
+      } else if (expected === null) {
+        expect(result, `đơn ${b.code}`).toMatchObject({ ok: false, code: "missing_rule" })
+      } else {
+        expect(result.ok && result.quote.total, `đơn ${b.code}`).toBe(expected)
+      }
     }
   }, 30_000) // mỗi đơn vài truy vấn tới database ở xa
 })

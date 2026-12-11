@@ -194,7 +194,11 @@ describe.skipIf(!hasDb)("thông báo (cần DATABASE_URL)", { timeout: 60_000 },
     const mine = await notificationsOf(user.id)
     expect(mine.map((n) => n.type)).toEqual(["BOOKING_EXPIRED"])
     expect(mine[0].link).toBe(`/tai-khoan/don-dat/${overdue.code}`)
-    expect(sendEmail).toHaveBeenCalledOnce()
+    // createBooking nhả mọi đơn quá hạn trong database, kể cả đơn thật đang treo của khách
+    // khác, nên chỉ đếm email gửi cho khách của test này.
+    const toUser = sendEmail.mock.calls.filter(([input]) => input.to === user.email)
+    expect(toUser).toHaveLength(1)
+    expect(toUser[0][0].subject).toContain(overdue.code)
   })
 
   it("đánh dấu đã đọc: chỉ thông báo của chính mình", async () => {

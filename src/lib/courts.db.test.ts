@@ -12,6 +12,7 @@ const hasDb = Boolean(process.env.DATABASE_URL)
 describe.skipIf(!hasDb)("dữ liệu sân (cần DATABASE_URL, dữ liệu seed)", async () => {
   const { getCourtCards, getCourtDetail, getCourtReviews, getSportSummaries } =
     await import("./courts")
+  const { db } = await import("@/lib/db")
 
   it("liệt kê sân theo thứ tự môn: cầu lông, tennis, pickleball", async () => {
     const cards = await getCourtCards()
@@ -31,19 +32,27 @@ describe.skipIf(!hasDb)("dữ liệu sân (cần DATABASE_URL, dữ liệu seed)
     expect(other?.priceFrom).toBe(200_000)
   })
 
-  it("tóm tắt môn: đếm sân và giá thấp nhất", async () => {
+  it("tóm tắt môn: đếm sân và giá thấp nhất lấy từ bảng giá trong database", async () => {
     const summaries = await getSportSummaries()
     expect(summaries.map((s) => s.code)).toEqual(["BADMINTON", "TENNIS", "PICKLEBALL"])
-    expect(summaries.find((s) => s.code === "BADMINTON")?.priceFrom).toBe(80_000)
+    for (const s of summaries) {
+      // Các môn trong seed không có giá riêng nào rẻ hơn giá chung, nên giá thấp nhất của môn
+      // chính là giá mỗi giờ nhỏ nhất trong mọi dòng giá của môn đó.
+      const min = await db.priceRule.aggregate({ where: { sport: s.code }, _min: { pricePerHour: true } })
+      expect(s.priceFrom, s.code).toBe(min._min.pricePerHour)
+    }
   })
 
-  it("chi tiết sân có bảng giá đủ 3 loại ngày", async () => {
+  it("chi tiết sân có bảng giá đúng các loại ngày đang cấu hình trong database", async () => {
     const [first] = await getCourtCards()
     const detail = await getCourtDetail(first.id)
     expect(detail?.name).toBe(first.name)
-    expect(detail?.priceTable.WEEKDAY.length).toBeGreaterThan(0)
-    expect(detail?.priceTable.WEEKEND.length).toBeGreaterThan(0)
-    expect(detail?.priceTable.HOLIDAY.length).toBeGreaterThan(0)
+    for (const dayType of ["WEEKDAY", "WEEKEND", "HOLIDAY"] as const) {
+      const count = await db.priceRule.count({
+        where: { sport: first.sport, dayType, OR: [{ courtId: null }, { courtId: first.id }] },
+      })
+      expect(detail!.priceTable[dayType].length > 0, dayType).toBe(count > 0)
+    }
   })
 
   it("id không hợp lệ hoặc không tồn tại thì trả về null, không lỗi", async () => {
