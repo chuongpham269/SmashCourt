@@ -1,5 +1,8 @@
 # Prompt từng bước
 
+> **Phạm vi đồ án:** dự án dừng ở bước 16. Các bước 15, 17 và 18 không làm; mục quản trị tương ứng
+> (Lịch sân, Đơn đặt, Nhật ký) đã gỡ khỏi giao diện. Nội dung các bước này giữ lại để tham khảo.
+
 Cách dùng:
 
 - Làm **đúng thứ tự**, mỗi lần gửi **một prompt**. Xong một bước thì tự chạy thử, đọc lại code, **commit**, rồi mới sang bước sau.
@@ -224,7 +227,7 @@ Làm:
 - Mọi thao tác ghi AuditLog. Các trang Lịch sân, Báo cáo, Nhật ký để placeholder.
 ```
 
-## Bước 15: Admin, lịch timeline, kéo thả, tạo đơn hộ, hoàn tiền
+## Bước 15: Admin, lịch timeline, kéo thả, tạo đơn hộ, hoàn tiền (không làm)
 
 ```
 Đọc docs/SPEC.md mục 3.3, 3.4, 3.7 và 6. Làm phần vận hành đơn cho admin.
@@ -250,13 +253,13 @@ Làm:
 - Trang /admin hiển thị nhanh: doanh thu hôm nay, số đơn hôm nay, đơn chờ hoàn tiền, đơn sắp diễn ra.
 ```
 
-## Bước 17: Trang nhật ký thao tác
+## Bước 17: Trang nhật ký thao tác (không làm)
 
 ```
 Đọc docs/SPEC.md mục 3.7. Làm /admin/nhat-ky: bảng AuditLog có lọc theo người thực hiện, loại đối tượng, hành động, khoảng thời gian; xem chi tiết hiển thị so sánh before/after dễ đọc. Rà lại toàn bộ code xem còn chỗ nào thay đổi dữ liệu quan trọng mà chưa ghi AuditLog thì bổ sung.
 ```
 
-## Bước 18: Kiểm thử E2E, rà soát và hoàn thiện
+## Bước 18: Kiểm thử E2E, rà soát và hoàn thiện (không làm)
 
 ```
 Đọc docs/SPEC.md. Hoàn thiện trước khi nộp.

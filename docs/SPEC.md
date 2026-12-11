@@ -73,6 +73,10 @@
 - **Báo cáo**: doanh thu theo ngày/tháng, tỉ lệ lấp đầy, giờ cao điểm, khách thân thiết; **xuất Excel và PDF**.
 - **Nhật ký thao tác**: ai làm gì, với đối tượng nào, lúc nào, dữ liệu trước và sau.
 
+> Phạm vi đồ án: lịch timeline/kéo thả, tạo đơn hộ, xử lý hoàn tiền trên giao diện và trang nhật ký
+> **không làm**. Thao tác admin vẫn được ghi AuditLog trong database; đơn chờ hoàn tiền hiện ở trang
+> Tổng quan để admin hoàn tiền thủ công.
+
 ### 3.8 Đăng nhập
 
 - **Email + mật khẩu, bắt buộc xác nhận email**:

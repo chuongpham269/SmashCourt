@@ -3,18 +3,15 @@ import { describe, expect, it } from "vitest"
 import { ADMIN_NAV, isAdminNavActive } from "./admin-nav"
 
 describe("ADMIN_NAV", () => {
-  it("đủ 10 mục theo đặc tả", () => {
+  it("đủ các mục quản trị đã làm", () => {
     expect(ADMIN_NAV.map((i) => i.label)).toEqual([
       "Tổng quan",
-      "Lịch sân",
-      "Đơn đặt",
       "Sân",
       "Bảng giá",
       "Ngày lễ",
       "Khóa sân",
       "Đánh giá",
       "Báo cáo",
-      "Nhật ký",
     ])
   })
 

@@ -32,7 +32,6 @@ describe("customerMessage", () => {
     [{ kind: "payment.failed", bookingId: id }, "PAYMENT_FAILED"],
     [{ kind: "booking.expired", bookingId: id }, "BOOKING_EXPIRED"],
     [{ kind: "booking.cancelled", bookingId: id, by: "customer" }, "BOOKING_CANCELLED"],
-    [{ kind: "booking.refunded", bookingId: id }, "BOOKING_REFUNDED"],
   ]
   it.each(cases)("%o → %s, có mã đơn và link tới đơn", (event, type) => {
     const m = customerMessage(event, booking)
@@ -68,15 +67,14 @@ describe("adminMessage", () => {
     ] as NotifyEvent[]) {
       const m = adminMessage(event, booking)
       expect(m?.type).toBe("ADMIN_REFUND_REQUEST")
-      expect(m?.link).toBe("/admin/don-dat?ma=SCAB12CD")
+      expect(m?.link).toBe("/admin?ma=SCAB12CD")
     }
   })
 
-  it("thanh toán lỗi, hết hạn, đã hoàn tiền: không báo admin", () => {
+  it("thanh toán lỗi, hết hạn: không báo admin", () => {
     for (const event of [
       { kind: "payment.failed", bookingId: id },
       { kind: "booking.expired", bookingId: id },
-      { kind: "booking.refunded", bookingId: id },
     ] as NotifyEvent[]) {
       expect(adminMessage(event, booking)).toBeNull()
     }

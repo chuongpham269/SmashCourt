@@ -1,7 +1,7 @@
 // Truy vấn dữ liệu sân cho các trang công khai (trang chủ, /san, /san/[id]).
 //
 // Dữ liệu sân, giá và đánh giá ít thay đổi nên được cache ("use cache", sống vài giờ) và gắn tag.
-// Khi admin sửa sân/giá (bước 15) hoặc khách gửi đánh giá (bước 11) thì gọi revalidateTag với
+// Khi admin sửa sân/giá/đánh giá hoặc khách gửi đánh giá thì gọi revalidateTag với
 // COURTS_TAG hoặc courtReviewsTag(id) để trang cập nhật ngay.
 import "server-only"
 

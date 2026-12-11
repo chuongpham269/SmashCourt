@@ -36,8 +36,6 @@ function emailKind(event: NotifyEvent): BookingEmailKind | null {
       return { kind: "expired" }
     case "booking.cancelled":
       return { kind: "cancelled", by: event.by }
-    case "booking.refunded":
-      return { kind: "refunded" }
     case "payment.needs_refund":
       return null
   }

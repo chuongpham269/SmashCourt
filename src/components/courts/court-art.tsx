@@ -2,7 +2,7 @@ import type { SportCode } from "@/lib/sports"
 import { cn } from "@/lib/utils"
 
 // Hình minh họa mặt sân nhìn từ trên xuống, theo đúng kiểu kẻ vạch của từng môn.
-// Dùng làm ảnh đại diện khi sân chưa có ảnh thật (admin tải ảnh lên ở bước 15).
+// Dùng làm ảnh đại diện khi sân chưa có ảnh thật (admin tải ảnh trong Quản trị → Sân).
 
 const palette: Record<SportCode, { surface: string; outer: string }> = {
   BADMINTON: { surface: "oklch(0.5 0.13 250)", outer: "oklch(0.38 0.1 250)" },

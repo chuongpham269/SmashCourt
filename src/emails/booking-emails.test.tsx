@@ -22,7 +22,6 @@ const kinds: BookingEmailKind[] = [
   { kind: "expired" },
   { kind: "cancelled", by: "customer" },
   { kind: "cancelled", by: "late_payment" },
-  { kind: "refunded" },
 ]
 
 describe("email đơn đặt sân", () => {

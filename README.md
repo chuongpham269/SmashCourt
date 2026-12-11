@@ -5,6 +5,11 @@
 - Đặc tả yêu cầu: [docs/SPEC.md](docs/SPEC.md)
 - Lộ trình làm từng bước: [docs/PROMPTS.md](docs/PROMPTS.md)
 
+Chức năng đã làm: xem sân và lịch trống, đặt sân giữ chỗ 15 phút, thanh toán (VNPay sandbox,
+chuyển khoản VietQR + SePay), lịch thời gian thực, lịch sử và hủy đơn, thông báo và email, đánh giá
+sân; khu quản trị gồm tổng quan, sân, bảng giá, ngày lễ, khóa sân, đánh giá, báo cáo thống kê (biểu
+đồ, xuất Excel/PDF). Đồ án dừng ở bước 16 của lộ trình; các bước 15, 17, 18 không làm.
+
 ## Công nghệ
 
 Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui, next-themes (dark mode), Vitest,

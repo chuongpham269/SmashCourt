@@ -1,6 +1,6 @@
 // Khóa sân theo khoảng thời gian (bảo trì, sự kiện). Trong thời gian khóa khách không đặt mới được.
 // Nếu khoảng khóa trùng đơn còn hiệu lực, lần gọi đầu chỉ trả về danh sách đơn để admin xem;
-// admin xác nhận thì mới khóa (đơn giữ nguyên, admin tự liên hệ hoặc hủy/hoàn tiền ở bước 15).
+// admin xác nhận thì mới khóa (đơn giữ nguyên, admin tự liên hệ khách).
 import "server-only"
 
 import { writeAuditLog } from "@/lib/audit"

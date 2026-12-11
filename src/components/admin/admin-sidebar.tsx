@@ -1,14 +1,11 @@
 "use client"
 
 import {
-  CalendarRange,
   ChartColumn,
   LandPlot,
   LayoutDashboard,
   Lock,
   PartyPopper,
-  Receipt,
-  ScrollText,
   Star,
   Tags,
   type LucideIcon,
@@ -21,15 +18,12 @@ import { cn } from "@/lib/utils"
 
 const ICONS: Record<string, LucideIcon> = {
   "layout-dashboard": LayoutDashboard,
-  "calendar-range": CalendarRange,
-  receipt: Receipt,
   "land-plot": LandPlot,
   tags: Tags,
   "party-popper": PartyPopper,
   lock: Lock,
   star: Star,
   "chart-column": ChartColumn,
-  "scroll-text": ScrollText,
 }
 
 /** Sidebar admin: cột dọc trên desktop, thanh cuộn ngang trên mobile. */
@@ -55,16 +49,6 @@ export function AdminSidebar() {
               >
                 <Icon className="size-4" aria-hidden />
                 {item.label}
-                {!item.ready && (
-                  <span
-                    className={cn(
-                      "ml-auto rounded-full px-1.5 text-[10px] font-semibold uppercase",
-                      active ? "bg-background/20" : "bg-muted"
-                    )}
-                  >
-                    Sắp có
-                  </span>
-                )}
               </Link>
             </li>
           )

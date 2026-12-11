@@ -17,10 +17,9 @@ export type NotifyEvent =
   | {
       kind: "booking.cancelled"
       bookingId: string
-      /** customer: khách tự hủy; admin: sân hủy; late_payment: tiền về sau khi hết hạn giữ chỗ. */
-      by: "customer" | "admin" | "late_payment"
+      /** customer: khách tự hủy; late_payment: tiền về sau khi hết hạn giữ chỗ. */
+      by: "customer" | "late_payment"
     }
-  | { kind: "booking.refunded"; bookingId: string }
   /** Khách trả thừa (2 giao dịch cho một đơn): chỉ báo admin. */
   | { kind: "payment.needs_refund"; bookingId: string; amount: number }
 
@@ -41,7 +40,8 @@ export type NotificationMessage = {
 }
 
 export const customerBookingLink = (code: string) => `/tai-khoan/don-dat/${code}`
-export const adminBookingLink = (code: string) => `/admin/don-dat?ma=${code}`
+/** Admin xem đơn ở trang Tổng quan (đơn sắp diễn ra, đơn chờ hoàn tiền); đơn này được tô nổi. */
+export const adminBookingLink = (code: string) => `/admin?ma=${code}`
 
 /** "Sân 2 · Cầu lông, 18:00–19:30 Thứ sáu 11/12/2026" */
 export function describeBooking(b: BookingInfo): string {
@@ -82,16 +82,7 @@ export function customerMessage(event: NotifyEvent, b: BookingInfo): Notificatio
         body:
           event.by === "late_payment"
             ? `${what}. Tiền về sau khi đơn đã hết hạn giữ chỗ nên không giữ được sân. Sân sẽ hoàn lại ${formatVnd(b.totalPrice)} cho bạn.`
-            : event.by === "admin"
-              ? `${what}. Sân đã hủy đơn này và sẽ hoàn lại ${formatVnd(b.totalPrice)} cho bạn.`
-              : `${what}. Sân sẽ hoàn lại ${formatVnd(b.totalPrice)} cho bạn thủ công.`,
-        link,
-      }
-    case "booking.refunded":
-      return {
-        type: "BOOKING_REFUNDED",
-        title: `Đã hoàn tiền đơn ${b.code}`,
-        body: `Sân đã hoàn lại ${formatVnd(b.totalPrice)} cho đơn ${what}.`,
+            : `${what}. Sân sẽ hoàn lại ${formatVnd(b.totalPrice)} cho bạn thủ công.`,
         link,
       }
     case "payment.needs_refund":

@@ -19,15 +19,3 @@ export function AdminPageHeader({
     </div>
   )
 }
-
-/** Placeholder cho trang admin làm ở bước sau. */
-export function AdminComingSoon({ title, step }: { title: string; step: string }) {
-  return (
-    <>
-      <AdminPageHeader title={title} />
-      <p className="rounded-3xl border border-dashed p-10 text-center text-muted-foreground">
-        Trang này sẽ được làm ở {step}.
-      </p>
-    </>
-  )
-}

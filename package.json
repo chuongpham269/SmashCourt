@@ -21,15 +21,18 @@
     "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
     "@hookform/resolvers": "^7.0.13",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@react-email/components": "^1.0.12",
+    "@react-pdf/renderer": "^4.9.2",
     "@supabase/supabase-js": "^2.120.0",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
+    "exceljs": "^4.4.0",
     "lucide-react": "^1.89.0",
     "next": "16.5.1",
     "next-auth": "5.0.0-beta.32",

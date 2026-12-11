@@ -127,8 +127,7 @@ export type BookingEmailKind =
   | { kind: "confirmed" }
   | { kind: "payment_failed"; reason?: string }
   | { kind: "expired" }
-  | { kind: "cancelled"; by: "customer" | "admin" | "late_payment" }
-  | { kind: "refunded" }
+  | { kind: "cancelled"; by: "customer" | "late_payment" }
 
 /** Dựng nội dung từng loại email đơn đặt sân. */
 export function bookingEmailProps(
@@ -192,23 +191,8 @@ export function bookingEmailProps(
         paragraphs: [
           input.by === "late_payment"
             ? "Tiền thanh toán về sau khi đơn đã hết hạn giữ chỗ nên sân không còn giữ được cho bạn."
-            : input.by === "admin"
-              ? "Sân đã hủy đơn đặt của bạn. Xin lỗi vì sự bất tiện này."
-              : "Bạn đã hủy đơn đặt sân. Khung giờ đã được nhả cho người khác.",
-          `Khoản ${booking.total} sẽ được sân hoàn lại thủ công. Chúng tôi sẽ báo bạn khi hoàn xong.`,
-        ],
-        ctaLabel: "Xem đơn",
-      }
-    case "refunded":
-      return {
-        ...base,
-        subject: `Đã hoàn tiền đơn ${booking.code}`,
-        preview: `Sân đã hoàn lại ${booking.total} cho bạn.`,
-        tone: "success",
-        status: "Đã hoàn tiền",
-        heading: "Đã hoàn tiền",
-        paragraphs: [
-          `Sân đã hoàn lại ${booking.total} cho đơn đã hủy của bạn. Tùy ngân hàng, tiền có thể mất vài ngày làm việc để về tài khoản.`,
+            : "Bạn đã hủy đơn đặt sân. Khung giờ đã được nhả cho người khác.",
+          `Khoản ${booking.total} sẽ được sân hoàn lại thủ công cho bạn trong thời gian sớm nhất.`,
         ],
         ctaLabel: "Xem đơn",
       }

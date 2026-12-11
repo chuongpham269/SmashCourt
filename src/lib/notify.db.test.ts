@@ -204,7 +204,7 @@ describe.skipIf(!hasDb)("thông báo (cần DATABASE_URL)", { timeout: 60_000 },
     const b2 = await booking(user.id)
     await notify([
       { kind: "payment.failed", bookingId: b1.id, reason: "Khách hàng hủy giao dịch." },
-      { kind: "booking.refunded", bookingId: b2.id },
+      { kind: "booking.expired", bookingId: b2.id },
     ])
 
     const bell = await getBellData(user.id)
